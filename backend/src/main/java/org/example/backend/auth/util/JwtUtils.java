@@ -23,7 +23,7 @@ public class JwtUtils {
 
      private final String SECRET = "myy nam is zaheer imy falimy is veerythuing and i need to speond more tiom wwithnthme needed";
      private final SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes());
-     private final long EXPIRATION = 1000*60*60;
+     private final long EXPIRATION = 1000*60*60*24*7;
 
     //----------- generate the token
     public String generateToken(Long id){
