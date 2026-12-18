@@ -10,7 +10,7 @@ import {
     Linking
 } from "react-native";
 
-import {emailLogin} from "../services/loginService"
+import {emailLogin, phoneLogin} from "../services/loginService"
 
 import { useRouter } from "expo-router";
 
@@ -37,6 +37,9 @@ export default function Login() {
     const [phone,setPhone] = useState("")
     const [pin,setPin] = useState("");
     const [error, setError] = useState("");
+
+    // ------------------ email login --------------------
+
 const handleEmailLogin = async () => {
 
     if (!email.trim() || !password.trim()) {
@@ -50,7 +53,7 @@ const handleEmailLogin = async () => {
 
         const token = await emailLogin(email.trim(), password);
 
-console.log("LOGIN RESPONSE:", token);
+
 
 if (token) {
     console.log("Login successful");
@@ -69,6 +72,43 @@ if (token) {
         );
     }
 };
+
+
+ // ------------------ email login --------------------
+
+const handlePhoneLogin = async () => {
+
+    if (!phone.trim() || !pin.trim()) {
+        setError("Both fields are required");
+        return;
+    }
+
+    setError("");
+
+    try {
+
+        const token = await phoneLogin(phone, pin);
+
+
+
+if (token) {
+    console.log("Login successful");
+
+    router.replace("/pages/home");
+}
+
+    } catch (error) {
+
+        console.log("LOGIN ERROR:", error);
+
+        setError(
+            error.response?.data?.message ||
+            error.message ||
+            "Login failed"
+        );
+    }
+};
+
 
 
     // ---------------- RESPONSIVE HOOK ----------------
@@ -252,7 +292,7 @@ if (token) {
 
     const loginButton = (
 
-        <TouchableOpacity style={loginContainerStyle} onPress={handleEmailLogin}>
+        <TouchableOpacity style={loginContainerStyle} onPress={activeTab=="email" ? handleEmailLogin : handlePhoneLogin}>
 
             <Text style={loginTextStyle}>
                 Login
@@ -494,6 +534,7 @@ if (token) {
                                         placeholder="Enter the phone number"
                                         placeholderTextColor="#999"
                                         keyboardType="number-pad"
+                                        onChangeText={setPhone}
                                         maxLength={10}
                                         style={inputTextStyle}
                                     />
@@ -515,6 +556,7 @@ if (token) {
                                         placeholderTextColor="#999"
                                         keyboardType="number-pad"
                                         maxLength={6}
+                                        onChangeText={setPin}
                                         style={inputTextStyle}
                                         secureTextEntry={!showpassword}
                                     />
