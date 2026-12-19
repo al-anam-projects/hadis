@@ -113,7 +113,16 @@ justifyContent:"center",
   user_head_text:{
 
     color:"#7ff016",
-    fontSize:10
+    fontSize:10,
+    paddingBottom:5
+
+  },
+
+  user_head_sub_text:{
+ 
+    color:"#7ff016",
+    fontSize:10,
+  
 
   },
 
@@ -260,6 +269,14 @@ user_head_text_tablet: {
   color: "#7ff016",
   fontSize: 14
 },
+
+  user_head_sub_text_tablet:{
+ 
+    color:"#7ff016",
+    fontSize:10,
+  
+
+  },
 
 user_head_icon_tablet: {
   color: "#8bd11b",

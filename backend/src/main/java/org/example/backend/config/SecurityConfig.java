@@ -50,7 +50,7 @@ public class SecurityConfig {
 
              http.csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth->
-                        auth.requestMatchers("/api/v1/hadis/user/login","/api/v1/hadis/user/pin-auth").permitAll()
+                        auth.requestMatchers("/api/v1/hadis/user/login","/api/v1/hadis/user/pin-auth","/api/ai/chat").permitAll()
                                 .anyRequest().authenticated()
 
                 )
