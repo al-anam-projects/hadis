@@ -555,7 +555,7 @@ if (token) {
                                         placeholder="Enter the pin"
                                         placeholderTextColor="#999"
                                         keyboardType="number-pad"
-                                        maxLength={6}
+                                        maxLength={10}
                                         onChangeText={setPin}
                                         style={inputTextStyle}
                                         secureTextEntry={!showpassword}

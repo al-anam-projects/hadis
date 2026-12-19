@@ -167,6 +167,14 @@ justifyContent:"center",
 
   },
 
+    hadis_head_sub_text:{
+ 
+    color:"#7ff016",
+    fontSize:10,
+  
+
+  },
+
 
 
 
@@ -309,6 +317,14 @@ hadis_head_icon_tablet: {
   color: "#8bd11b",
   fontSize: 20
 },
+
+ hadis_head_sub_text_tablet:{
+ 
+    color:"#7ff016",
+    fontSize:10,
+  
+
+  },
 
 
     

@@ -1,5 +1,6 @@
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
+
 import {
     View,
     Text,
@@ -7,8 +8,13 @@ import {
     ScrollView
 } from "react-native";
 
+import * as Speech from "expo-speech";
+
+import { sendChatMessage } from "../../services/ai_chat";
+
 import { useResponsive } from "../../utils/responive";
 import styles from "../../styles/Home";
+
 import { Ionicons } from "@expo/vector-icons";
 
 import {
@@ -18,69 +24,166 @@ import {
 
 export default function Home() {
 
+    // ---------------- STATES ----------------
+
     const [transcript, setTranscript] = useState("");
+    const [response, setResponse] = useState("");
+
     const [isListening, setIsListening] = useState(false);
     const [isStarting, setIsStarting] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
 
-    // Speech recognition result
+    // Default language: Tamil
+    const [language, setLanguage] = useState("ta-IN");
+
+    // Stores latest recognized speech
+    const transcriptRef = useRef("");
+
+    // ---------------- API FUNCTION ----------------
+
+    const handleChat = async (message) => {
+
+        if (!message.trim()) return;
+
+        console.log("Message sent to Gemini:", message);
+
+        try {
+
+            setIsLoading(true);
+            setResponse("");
+
+            // Send message to Spring Boot
+            const result = await sendChatMessage(message);
+
+            console.log("Gemini response:", result);
+
+            // Display Gemini response
+            setResponse(result);
+
+            // Detect Tamil response
+            const isTamil = /[\u0B80-\u0BFF]/.test(result);
+
+            // Speak Gemini response
+            Speech.stop();
+
+            Speech.speak(result, {
+                language: isTamil ? "ta-IN" : "en-IN",
+                rate: 1.5
+            });
+
+        } catch (error) {
+
+            console.log("Hadis API Error:", error);
+
+            setResponse(
+                "Sorry, I couldn't connect. Please try again."
+            );
+
+        } finally {
+
+            setIsLoading(false);
+          
+
+        }
+    };
+
+    // ---------------- SPEECH RESULT ----------------
+
     useSpeechRecognitionEvent("result", (event) => {
 
         const result = event.results?.[0];
 
         if (result?.transcript) {
+
+            transcriptRef.current = result.transcript;
+
             setTranscript(result.transcript);
+
         }
     });
 
-    // Recognition started
+    // ---------------- SPEECH START ----------------
+
     useSpeechRecognitionEvent("start", () => {
+
         console.log("Listening started");
 
         setIsListening(true);
         setIsStarting(false);
+
     });
 
-    // Recognition ended
+    // ---------------- SPEECH END ----------------
+
     useSpeechRecognitionEvent("end", () => {
+
         console.log("Listening ended");
 
         setIsListening(false);
         setIsStarting(false);
+
+        const finalMessage = transcriptRef.current.trim();
+
+        if (finalMessage) {
+
+            handleChat(finalMessage);
+
+        }
+
     });
 
-    // Recognition error
+    // ---------------- SPEECH ERROR ----------------
+
     useSpeechRecognitionEvent("error", (event) => {
+
         console.log("Speech error:", event.error);
 
         setIsListening(false);
         setIsStarting(false);
+
     });
 
-    // Start listening
+    // ---------------- START LISTENING ----------------
+
     const startListening = async () => {
 
-        if (isListening || isStarting) {
+        if (isListening || isStarting || isLoading) {
             return;
         }
 
         try {
+
             setIsStarting(true);
 
             const permission =
                 await ExpoSpeechRecognitionModule.requestPermissionsAsync();
 
             if (!permission.granted) {
+
                 alert("Microphone permission denied");
+
                 setIsStarting(false);
+
                 return;
+
             }
 
             setTranscript("");
+            setResponse("");
+
+            transcriptRef.current = "";
+
+            Speech.stop();
 
             ExpoSpeechRecognitionModule.start({
-                lang: "ta-IN",
+
+                // Selected language
+                lang: language,
+
                 interimResults: true,
+
                 continuous: false
+
             });
 
         } catch (error) {
@@ -89,26 +192,40 @@ export default function Home() {
 
             setIsStarting(false);
             setIsListening(false);
+
         }
+
     };
 
-    // Stop listening
+    // ---------------- STOP LISTENING ----------------
+
     const stopListening = () => {
 
         if (isListening) {
+
             ExpoSpeechRecognitionModule.stop();
+
         }
+
     };
 
-    // Microphone button
+    // ---------------- MIC BUTTON ----------------
+
     const handleMicPress = () => {
 
         if (isListening) {
+
             stopListening();
+
         } else {
+
             startListening();
+
         }
+
     };
+
+    // ---------------- RESPONSIVE ----------------
 
     const {
         width,
@@ -122,31 +239,94 @@ export default function Home() {
         isDesktopOrLargeTablet,
     } = useResponsive();
 
+    // ---------------- UI ----------------
+
     return (
 
-        <View style={{ backgroundColor: "#0d0d44", flex: 1 }}>
+        <View style={{
+            backgroundColor: "#0d0d44",
+            flex: 1
+        }}>
 
-            {/* Top bar */}
+            {/* TOP BAR */}
 
             <View style={[
-                isTablet ? styles.top_bar_tablet : styles.top_bar
+                isTablet
+                    ? styles.top_bar_tablet
+                    : styles.top_bar
             ]}>
 
                 <Text style={[
-                    isTablet ? styles.top_title_tablet : styles.top_title
+                    isTablet
+                        ? styles.top_title_tablet
+                        : styles.top_title
                 ]}>
                     Assalamu Alaikum
                 </Text>
 
                 <Text style={[
-                    isTablet ? styles.top_sub_tablet : styles.top_sub
+                    isTablet
+                        ? styles.top_sub_tablet
+                        : styles.top_sub
                 ]}>
-                    How can i help you today
+                    How can I help you today?
                 </Text>
 
             </View>
 
-            {/* Microphone */}
+            {/* LANGUAGE SELECTOR */}
+
+            <View style={{
+                flexDirection: "row",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: 12,
+                marginVertical: 15
+            }}>
+
+                {/* TAMIL */}
+
+                <Pressable
+                    onPress={() => setLanguage("ta-IN")}
+                    disabled={isListening || isStarting || isLoading}
+                    style={{
+                        backgroundColor: language === "ta-IN"
+                            ? "#5555cc"
+                            : "#25255c",
+                        padding: 12,
+                        borderRadius: 10
+                    }}
+                >
+
+                    <Text style={{ color: "white" }}>
+                        தமிழ்
+                    </Text>
+
+                </Pressable>
+
+                {/* ENGLISH */}
+
+                <Pressable
+                    onPress={() => setLanguage("en-IN")}
+                    disabled={isListening || isStarting || isLoading}
+                    style={{
+                        backgroundColor: language === "en-IN"
+                            ? "#5555cc"
+                            : "#25255c",
+                        padding: 12,
+                        borderRadius: 10
+                    }}
+                >
+
+                    <Text style={{ color: "white" }}>
+                        English
+                    </Text>
+
+                </Pressable>
+
+            </View>
+
+            {/* MICROPHONE */}
 
             <View style={{
                 flexDirection: "column",
@@ -155,17 +335,24 @@ export default function Home() {
             }}>
 
                 <View style={[
-                    isTablet ? styles.mic_outer_tablet : styles.mic_outer
+                    isTablet
+                        ? styles.mic_outer_tablet
+                        : styles.mic_outer
                 ]}>
 
-                    <Pressable onPress={handleMicPress}>
+                    <Pressable
+                        onPress={handleMicPress}
+                        disabled={isStarting || isLoading}
+                    >
 
                         <Ionicons
                             name="mic"
                             color={isListening ? "#ff4444" : "white"}
                             size={30}
                             style={[
-                                isTablet ? styles.mic_tablet : styles.mic
+                                isTablet
+                                    ? styles.mic_tablet
+                                    : styles.mic
                             ]}
                         />
 
@@ -174,30 +361,40 @@ export default function Home() {
                 </View>
 
                 <Text style={[
-                    isTablet ? styles.mic_text_tablet : styles.mic_text
+                    isTablet
+                        ? styles.mic_text_tablet
+                        : styles.mic_text
                 ]}>
+
                     {isStarting
                         ? "Starting..."
                         : isListening
                         ? "Listening..."
+                        : isLoading
+                        ? "Hadis is thinking..."
                         : "Tap to Speak"}
+
                 </Text>
 
                 <Text style={[
-                    isTablet ? styles.mic_sub_tablet : styles.mic_sub
+                    isTablet
+                        ? styles.mic_sub_tablet
+                        : styles.mic_sub
                 ]}>
-                    Or say Hey hadis
+                    Or say Hey Hadis
                 </Text>
 
             </View>
 
-            {/* User speech */}
+            {/* USER SPEECH */}
 
             <View>
 
                 <ScrollView
                     style={[
-                        isTablet ? styles.user_area_tablet : styles.user_area
+                        isTablet
+                            ? styles.user_area_tablet
+                            : styles.user_area
                     ]}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{
@@ -207,7 +404,9 @@ export default function Home() {
                 >
 
                     <View style={[
-                        isTablet ? styles.user_head_tablet : styles.user_head
+                        isTablet
+                            ? styles.user_head_tablet
+                            : styles.user_head
                     ]}>
 
                         <Ionicons
@@ -239,11 +438,13 @@ export default function Home() {
 
                 </ScrollView>
 
-                {/* Hadis response */}
+                {/* HADIS RESPONSE */}
 
                 <ScrollView
                     style={[
-                        isTablet ? styles.hadis_area_tablet : styles.hadis_area
+                        isTablet
+                            ? styles.hadis_area_tablet
+                            : styles.hadis_area
                     ]}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={{
@@ -253,11 +454,13 @@ export default function Home() {
                 >
 
                     <View style={[
-                        isTablet ? styles.hadis_head_tablet : styles.hadis_head
+                        isTablet
+                            ? styles.hadis_head_tablet
+                            : styles.hadis_head
                     ]}>
 
                         <Ionicons
-                            name="mic"
+                            name="chatbubble-ellipses"
                             style={[
                                 isTablet
                                     ? styles.hadis_head_icon_tablet
@@ -270,15 +473,29 @@ export default function Home() {
                                 ? styles.hadis_head_text_tablet
                                 : styles.hadis_head_text
                         ]}>
-                            Hadis says
+                            Hadis Says
                         </Text>
 
                     </View>
+
+                    <Text style={[
+                        isTablet
+                            ? styles.hadis_head_sub_text_tablet
+                            : styles.hadis_head_sub_text
+                    ]}>
+
+                        {isLoading
+                            ? "Hadis is thinking..."
+                            : response || "Hadis's response will appear here..."}
+
+                    </Text>
 
                 </ScrollView>
 
             </View>
 
         </View>
+
     );
+
 }
