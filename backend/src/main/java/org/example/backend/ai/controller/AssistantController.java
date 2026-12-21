@@ -27,8 +27,6 @@ public class AssistantController {
         this.assistantService = assistantService;
     }
 
-    //---------------- normal response -------------
-
     @PreAuthorize("isAuthenticated()")
     @PostMapping("/chat")
     public ResponseEntity<ChatResponse> chat(
@@ -39,15 +37,13 @@ public class AssistantController {
 
     ) {
 
-        // Get authenticated user's database ID
         Long userId = userDetails.getId();
 
-        // Get AI response with conversation memory
-        String response = assistantService.getResponse(
+        ChatResponse response = assistantService.getResponse(
                 userId,
                 chatRequest.getMessage()
         );
 
-        return ResponseEntity.ok(new ChatResponse(response));
+        return ResponseEntity.ok(response);
     }
 }
