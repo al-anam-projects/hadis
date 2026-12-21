@@ -45,11 +45,12 @@ export default function Home() {
     // ---------------- API FUNCTION ----------------
 
 
+
 const handleChat = async (message) => {
 
     if (!message.trim()) return;
 
-    console.log("Message sent to Gemini:", message);
+    console.log("Message sent to Hadis:", message);
 
     try {
 
@@ -61,48 +62,60 @@ const handleChat = async (message) => {
 
         console.log("Hadis API response:", result);
 
-        // STEP 2: EXTRACT BACKEND RESPONSE
+        // STEP 2: EXTRACT RESPONSE
         const hadisResponse = result.response || "";
         const intent = result.intent;
         const memberName = result.memberName;
         const phoneNumber = result.phoneNumber;
 
-        // STEP 3: DISPLAY RESPONSE
-        setResponse(hadisResponse);
+        // STEP 3: PREPARE DISPLAY MESSAGE
+        let displayMessage = hadisResponse;
 
-        // STEP 4: DETECT RESPONSE LANGUAGE
+        if (intent === "CALL") {
+
+            if (phoneNumber) {
+
+                displayMessage +=
+                    `\n\nFamily Member: ${memberName || "Unknown"}` +
+                    `\nPhone Number: ${phoneNumber}`;
+
+            } else {
+
+                displayMessage +=
+                    `\n\nNo phone number found for ${memberName || "this family member"}.`;
+            }
+        }
+
+        // DISPLAY COMPLETE RESPONSE
+        setResponse(displayMessage);
+
+        // STEP 4: SPEAK ONLY THE AI RESPONSE
         const isTamil = /[\u0B80-\u0BFF]/.test(hadisResponse);
 
-        // STEP 5: SPEAK RESPONSE
         Speech.stop();
 
         if (hadisResponse) {
+
             Speech.speak(hadisResponse, {
                 language: isTamil ? "ta-IN" : "en-IN",
                 rate: 1.5
             });
+
         }
 
-        // STEP 6: HANDLE PHONE CALL INTENT
+        // STEP 5: HANDLE CALL INTENT
         if (intent === "CALL") {
 
             if (!phoneNumber) {
 
-                const errorMessage = memberName
-                    ? `No phone number found for ${memberName}.`
-                    : "I couldn't identify the family member.";
-
-                console.log(errorMessage);
-
                 Alert.alert(
                     "Family Member Not Found",
-                    errorMessage
+                    `No phone number found for ${memberName || "this family member"}.`
                 );
 
                 return;
             }
 
-            // WEB VERSION
             if (Platform.OS === "web") {
 
                 console.log("Family member:", memberName);
@@ -113,10 +126,7 @@ const handleChat = async (message) => {
                     `${memberName}\n${phoneNumber}`
                 );
 
-            }
-
-            // ANDROID VERSION
-            else {
+            } else {
 
                 const dialUrl = `tel:${phoneNumber}`;
 
@@ -163,7 +173,6 @@ const handleChat = async (message) => {
 
     }
 };
-
 
     // ---------------- SPEECH RESULT ----------------
 
