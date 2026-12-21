@@ -2,8 +2,8 @@
 import axios from "axios";
 import { getToken } from "./loginService";
 
-// const API_URL = "https://hadis-60rn.onrender.com";
-const API_URL = "http://localhost:8080";
+const API_URL = "https://hadis-60rn.onrender.com";
+// const API_URL = "http://localhost:8080";
 
 const api = axios.create({
     baseURL: API_URL,

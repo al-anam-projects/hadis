@@ -5,7 +5,10 @@ import {
     View,
     Text,
     Pressable,
-    ScrollView
+    ScrollView,
+    Linking,
+    Alert,
+    Platform
 } from "react-native";
 
 import * as Speech from "expo-speech";
@@ -41,51 +44,126 @@ export default function Home() {
 
     // ---------------- API FUNCTION ----------------
 
-    const handleChat = async (message) => {
 
-        if (!message.trim()) return;
+const handleChat = async (message) => {
 
-        console.log("Message sent to Gemini:", message);
+    if (!message.trim()) return;
 
-        try {
+    console.log("Message sent to Gemini:", message);
 
-            setIsLoading(true);
-            setResponse("");
+    try {
 
-            // Send message to Spring Boot
-            const result = await sendChatMessage(message);
+        setIsLoading(true);
+        setResponse("");
 
-            console.log("Gemini response:", result);
+        // STEP 1: SEND MESSAGE TO BACKEND
+        const result = await sendChatMessage(message);
 
-            // Display Gemini response
-            setResponse(result);
+        console.log("Hadis API response:", result);
 
-            // Detect Tamil response
-            const isTamil = /[\u0B80-\u0BFF]/.test(result);
+        // STEP 2: EXTRACT BACKEND RESPONSE
+        const hadisResponse = result.response || "";
+        const intent = result.intent;
+        const memberName = result.memberName;
+        const phoneNumber = result.phoneNumber;
 
-            // Speak Gemini response
-            Speech.stop();
+        // STEP 3: DISPLAY RESPONSE
+        setResponse(hadisResponse);
 
-            Speech.speak(result, {
+        // STEP 4: DETECT RESPONSE LANGUAGE
+        const isTamil = /[\u0B80-\u0BFF]/.test(hadisResponse);
+
+        // STEP 5: SPEAK RESPONSE
+        Speech.stop();
+
+        if (hadisResponse) {
+            Speech.speak(hadisResponse, {
                 language: isTamil ? "ta-IN" : "en-IN",
                 rate: 1.5
             });
-
-        } catch (error) {
-
-            console.log("Hadis API Error:", error);
-
-            setResponse(
-                "Sorry, I couldn't connect. Please try again."
-            );
-
-        } finally {
-
-            setIsLoading(false);
-          
-
         }
-    };
+
+        // STEP 6: HANDLE PHONE CALL INTENT
+        if (intent === "CALL") {
+
+            if (!phoneNumber) {
+
+                const errorMessage = memberName
+                    ? `No phone number found for ${memberName}.`
+                    : "I couldn't identify the family member.";
+
+                console.log(errorMessage);
+
+                Alert.alert(
+                    "Family Member Not Found",
+                    errorMessage
+                );
+
+                return;
+            }
+
+            // WEB VERSION
+            if (Platform.OS === "web") {
+
+                console.log("Family member:", memberName);
+                console.log("Phone number:", phoneNumber);
+
+                Alert.alert(
+                    "Family Member Found",
+                    `${memberName}\n${phoneNumber}`
+                );
+
+            }
+
+            // ANDROID VERSION
+            else {
+
+                const dialUrl = `tel:${phoneNumber}`;
+
+                const supported =
+                    await Linking.canOpenURL(dialUrl);
+
+                if (supported) {
+
+                    await Linking.openURL(dialUrl);
+
+                } else {
+
+                    Alert.alert(
+                        "Unable to Call",
+                        "Phone dialer is not available."
+                    );
+
+                }
+            }
+        }
+
+    } catch (error) {
+
+        console.log(
+            "Hadis API Error:",
+            error.response?.data || error.message
+        );
+
+        const errorMessage =
+            "Sorry, I couldn't connect. Please try again.";
+
+        setResponse(errorMessage);
+
+        Speech.stop();
+
+        Speech.speak(errorMessage, {
+            language: "en-IN",
+            rate: 1.5
+        });
+
+    } finally {
+
+        setIsLoading(false);
+
+    }
+};
+
 
     // ---------------- SPEECH RESULT ----------------
 

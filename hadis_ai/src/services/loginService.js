@@ -3,8 +3,8 @@ import axios from "axios";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-// const API_URL = "https://hadis-60rn.onrender.com/api/v1/hadis";
-const API_URL = "http://localhost:8080/api/v1/hadis";
+const API_URL = "https://hadis-60rn.onrender.com/api/v1/hadis";
+// const API_URL = "http://localhost:8080/api/v1/hadis";
 
 // Save JWT token
 const saveToken = async (token) => {

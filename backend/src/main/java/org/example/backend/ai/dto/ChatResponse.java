@@ -1,3 +1,4 @@
+
 package org.example.backend.ai.dto;
 
 import lombok.AllArgsConstructor;
@@ -11,6 +12,11 @@ import lombok.Setter;
 @AllArgsConstructor
 public class ChatResponse {
 
-
     private String response;
+
+    private String intent;
+
+    private String memberName;
+
+    private String phoneNumber;
 }

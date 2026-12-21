@@ -591,7 +591,7 @@ if (token) {
                     isTablet ? styles.top_bar_tablet :styles.top_bar
                 ]}>
 
-                <TouchableOpacity onPress={()=>push("/admin_login")}>
+                <TouchableOpacity onPress={()=>router.push("/admin_login")}>
                 <Text style={[isTablet ? styles.admin_tablet : styles.admin]}>Admin Login</Text>
                </TouchableOpacity>
 

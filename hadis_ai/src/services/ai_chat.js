@@ -13,7 +13,7 @@ export const sendChatMessage = async (message) => {
             }
         );
 
-        return response.data.response;
+        return response.data;
 
     } catch (error) {
 
