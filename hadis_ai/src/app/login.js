@@ -7,23 +7,27 @@ import {
     TextInput,
     Pressable,
     ScrollView,
-    Linking
+    Linking,
+    ActivityIndicator
 } from "react-native";
 
-import {emailLogin, phoneLogin} from "../services/loginService"
-
 import { useRouter } from "expo-router";
-
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 
 import styles from "../styles/login";
 import { useResponsive } from "../utils/responive";
 
+import {
+    emailLogin,
+    phoneLogin
+} from "../services/loginService";
+
 
 export default function Login() {
 
-    const router = useRouter()
+    const router = useRouter();
+
     // ---------------- STATE MANAGEMENT ----------------
 
     const [activeTab, setActiveTab] = useState("email");
@@ -31,96 +35,20 @@ export default function Login() {
     const [checked, setChecked] = useState(false);
     const [loading, setLoading] = useState(false);
 
-    //-------------- data collect ------------------
-    const [email,setEmail] = useState("");
-    const [password,setPassword] = useState("");
-    const [phone,setPhone] = useState("")
-    const [pin,setPin] = useState("");
+    // ---------------- USER INPUT ----------------
+
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+
+    const [phone, setPhone] = useState("");
+    const [pin, setPin] = useState("");
+
     const [error, setError] = useState("");
-
-    // ------------------ email login --------------------
-
-const handleEmailLogin = async () => {
-
-    if (!email.trim() || !password.trim()) {
-        setError("Both fields are required");
-        return;
-    }
-
-    setError("");
-
-    try {
-
-        const token = await emailLogin(email.trim(), password);
-
-
-
-if (token) {
-    console.log("Login successful");
-
-    router.replace("/pages/home");
-}
-
-    } catch (error) {
-
-        console.log("LOGIN ERROR:", error);
-
-        setError(
-            error.response?.data?.message ||
-            error.message ||
-            "Login failed"
-        );
-    }
-};
-
-
- // ------------------ email login --------------------
-
-const handlePhoneLogin = async () => {
-
-    if (!phone.trim() || !pin.trim()) {
-        setError("Both fields are required");
-        return;
-    }
-
-    setError("");
-
-    try {
-
-        const token = await phoneLogin(phone, pin);
-
-
-
-if (token) {
-    console.log("Login successful");
-
-    router.replace("/pages/home");
-}
-
-    } catch (error) {
-
-        console.log("LOGIN ERROR:", error);
-
-        setError(
-            error.response?.data?.message ||
-            error.message ||
-            "Login failed"
-        );
-    }
-};
-
 
 
     // ---------------- RESPONSIVE HOOK ----------------
 
     const {
-        width,
-        height,
-        isLandscape,
-        isSmallPhone,
-        isMediumPhone,
-        isLargePhone,
-        isPhone,
         isTablet,
         isDesktopOrLargeTablet
     } = useResponsive();
@@ -142,6 +70,7 @@ if (token) {
     // ---------------- TAB STYLE FUNCTION ----------------
 
     const tabStyle = (tab) => [
+
         activeTab === tab
             ? styles.middle_top_cont_active
             : styles.middle_top_cont,
@@ -157,6 +86,7 @@ if (token) {
     // ---------------- TAB ICON STYLE ----------------
 
     const tabIconStyle = (tab) => [
+
         activeTab === tab
             ? styles.icon_active
             : styles.icon,
@@ -172,6 +102,7 @@ if (token) {
     // ---------------- TAB TEXT STYLE ----------------
 
     const tabTextStyle = (tab) => [
+
         activeTab === tab
             ? styles.icon_text_active
             : styles.icon_text,
@@ -184,7 +115,7 @@ if (token) {
     ];
 
 
-    // ---------------- INPUT STYLE ----------------
+    // ---------------- INPUT STYLES ----------------
 
     const inputContainerStyle = rs(
         styles.email_cont,
@@ -202,7 +133,7 @@ if (token) {
     );
 
 
-    // ---------------- REMEMBER ME STYLE ----------------
+    // ---------------- REMEMBER ME STYLES ----------------
 
     const rememberContainerStyle = rs(
         styles.remember_container,
@@ -220,7 +151,7 @@ if (token) {
     );
 
 
-    // ---------------- LOGIN BUTTON STYLE ----------------
+    // ---------------- LOGIN BUTTON STYLES ----------------
 
     const loginContainerStyle = rs(
         styles.login_cont,
@@ -232,19 +163,131 @@ if (token) {
         styles.login_text_tablet
     );
 
-    // ---------------- BOTTOM STYLE ----------------
-    const headsetStyle = rs(
-        styles.headset,
-        styles.headset_tablet
-    )
+
+    // =====================================================
+    //                    EMAIL LOGIN
+    // =====================================================
+
+    const handleEmailLogin = async () => {
+
+        if (!email.trim() || !password) {
+
+            setError("Please enter your email and password.");
+
+            return;
+        }
+
+        try {
+
+            setLoading(true);
+            setError("");
+
+            const result = await emailLogin(
+                email.trim(),
+                password
+            );
+
+            if (result.role !== "ADMIN" && result.role !== "USER") {
+                throw new Error("Invalid user role received.");
+            }
+
+            console.log("Login successful:", result.role);
+
+            // BOTH USER AND ADMIN CAN ACCESS USER HOME
+
+            router.replace("/pages/home");
+
+        } catch (error) {
+
+            console.log(
+                "Email Login Error:",
+                error.response?.data || error.message
+            );
+
+            setError(
+                error.response?.data?.message ||
+                error.message ||
+                "Login failed."
+            );
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
 
 
-    // ---------------- PASSWORD EYE COMPONENT ----------------
+    // =====================================================
+    //                    PHONE + PIN LOGIN
+    // =====================================================
+
+    const handlePhoneLogin = async () => {
+
+        if (!phone.trim() || !pin.trim()) {
+
+            setError("Please enter your phone number and PIN.");
+
+            return;
+        }
+
+        if (!/^\d{10}$/.test(phone.trim())) {
+
+            setError("Enter a valid 10-digit phone number.");
+
+            return;
+        }
+
+        try {
+
+            setLoading(true);
+            setError("");
+
+            const result = await phoneLogin(
+                phone.trim(),
+                pin.trim()
+            );
+
+            if (result.role !== "ADMIN" && result.role !== "USER") {
+                throw new Error("Invalid user role received.");
+            }
+
+            console.log("Login successful:", result.role);
+
+            // BOTH USER AND ADMIN CAN ACCESS USER HOME
+
+            router.replace("/pages/home");
+
+        } catch (error) {
+
+            console.log(
+                "Phone Login Error:",
+                error.response?.data || error.message
+            );
+
+            setError(
+                error.response?.data?.message ||
+                error.message ||
+                "Login failed."
+            );
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
+
+
+    // =====================================================
+    //                    PASSWORD EYE
+    // =====================================================
 
     const passwordEye = (
 
         <TouchableOpacity
             onPress={() => setShowpassword(!showpassword)}
+            disabled={loading}
         >
 
             <Ionicons
@@ -261,12 +304,15 @@ if (token) {
     );
 
 
-    // ---------------- REMEMBER ME COMPONENT ----------------
+    // =====================================================
+    //                    REMEMBER ME
+    // =====================================================
 
     const rememberMe = (
 
         <Pressable
             onPress={() => setChecked(!checked)}
+            disabled={loading}
             style={rememberContainerStyle}
         >
 
@@ -288,15 +334,40 @@ if (token) {
     );
 
 
-    // ---------------- LOGIN BUTTON COMPONENT ----------------
+    // =====================================================
+    //                    LOGIN BUTTON
+    // =====================================================
 
     const loginButton = (
 
-        <TouchableOpacity style={loginContainerStyle} onPress={activeTab=="email" ? handleEmailLogin : handlePhoneLogin}>
+        <TouchableOpacity
 
-            <Text style={loginTextStyle}>
-                Login
-            </Text>
+            style={[
+                loginContainerStyle,
+                loading && { opacity: 0.6 }
+            ]}
+
+            onPress={
+                activeTab === "email"
+                    ? handleEmailLogin
+                    : handlePhoneLogin
+            }
+
+            disabled={loading}
+
+        >
+
+            {loading ? (
+
+                <ActivityIndicator color="#ffffff" />
+
+            ) : (
+
+                <Text style={loginTextStyle}>
+                    Login
+                </Text>
+
+            )}
 
         </TouchableOpacity>
 
@@ -317,16 +388,13 @@ if (token) {
 
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
-        >
 
-            {/* ---------------- MAIN CONTAINER ---------------- */}
+        >
 
             <View style={rs(
                 styles.main,
                 styles.main_tablet
             )}>
-
-             
 
 
                 {/* ---------------- TOP VIEW ---------------- */}
@@ -336,8 +404,6 @@ if (token) {
                     styles.topView_tablet
                 )}>
 
-                    {/* ---------------- LOGO IMAGE ---------------- */}
-
                     <Image
                         source={require("../../assets/icon/login_logo.png")}
                         style={rs(
@@ -346,18 +412,12 @@ if (token) {
                         )}
                     />
 
-
-                    {/* ---------------- TITLE ---------------- */}
-
                     <Text style={rs(
                         styles.title,
                         styles.title_tablet
                     )}>
                         Welcome Back
                     </Text>
-
-
-                    {/* ---------------- SUBTITLE ---------------- */}
 
                     <Text style={rs(
                         styles.subtitle,
@@ -377,7 +437,7 @@ if (token) {
                 )}>
 
 
-                    {/* ---------------- MIDDLE TOP ---------------- */}
+                    {/* ---------------- TABS ---------------- */}
 
                     <View style={rs(
                         styles.middle_top,
@@ -385,10 +445,12 @@ if (token) {
                     )}>
 
 
-                        {/* ---------------- EMAIL TAB ---------------- */}
-
                         <TouchableOpacity
-                            onPress={() => setActiveTab("email")}
+                            onPress={() => {
+                                setActiveTab("email");
+                                setError("");
+                            }}
+                            disabled={loading}
                         >
 
                             <View style={tabStyle("email")}>
@@ -407,10 +469,12 @@ if (token) {
                         </TouchableOpacity>
 
 
-                        {/* ---------------- PHONE TAB ---------------- */}
-
                         <TouchableOpacity
-                            onPress={() => setActiveTab("pin")}
+                            onPress={() => {
+                                setActiveTab("pin");
+                                setError("");
+                            }}
+                            disabled={loading}
                         >
 
                             <View style={tabStyle("pin")}>
@@ -430,14 +494,23 @@ if (token) {
 
                     </View>
 
+
+                    {/* ---------------- ERROR MESSAGE ---------------- */}
+
                     {error !== "" && (
-    <Text style={{ color: "red", marginTop: 8 }}>
-        {error}
-    </Text>
-)}
+
+                        <Text style={{
+                            color: "red",
+                            marginTop: 8,
+                            textAlign: "center"
+                        }}>
+                            {error}
+                        </Text>
+
+                    )}
 
 
-                    {/* ---------------- MIDDLE BOTTOM ---------------- */}
+                    {/* ---------------- FORM ---------------- */}
 
                     <View style={rs(
                         styles.form_container,
@@ -445,16 +518,16 @@ if (token) {
                     )}>
 
 
-                        {/* ========================================= */}
-                        {/*              EMAIL LOGIN                 */}
-                        {/* ========================================= */}
+                        {/* ================================= */}
+                        {/*           EMAIL LOGIN             */}
+                        {/* ================================= */}
 
                         {activeTab === "email" && (
 
                             <View>
 
 
-                                {/* ---------------- EMAIL INPUT ---------------- */}
+                                {/* EMAIL INPUT */}
 
                                 <View style={inputContainerStyle}>
 
@@ -464,18 +537,21 @@ if (token) {
                                     />
 
                                     <TextInput
-                                        placeholder="Enter the email or phone number"
+                                        placeholder="Enter your email"
                                         placeholderTextColor="#999"
                                         style={inputTextStyle}
                                         keyboardType="email-address"
                                         autoCapitalize="none"
+                                        autoCorrect={false}
+                                        value={email}
                                         onChangeText={setEmail}
+                                        editable={!loading}
                                     />
 
                                 </View>
 
 
-                                {/* ---------------- PASSWORD INPUT ---------------- */}
+                                {/* PASSWORD INPUT */}
 
                                 <View style={inputContainerStyle}>
 
@@ -485,11 +561,13 @@ if (token) {
                                     />
 
                                     <TextInput
-                                        placeholder="Enter the password"
+                                        placeholder="Enter your password"
                                         placeholderTextColor="#999"
                                         style={inputTextStyle}
                                         secureTextEntry={!showpassword}
-                                         onChangeText={setPassword}
+                                        value={password}
+                                        onChangeText={setPassword}
+                                        editable={!loading}
                                     />
 
                                     {passwordEye}
@@ -497,31 +575,25 @@ if (token) {
                                 </View>
 
 
-                                {/* ---------------- REMEMBER ME ---------------- */}
-
                                 {rememberMe}
 
-
-                                {/* ---------------- LOGIN BUTTON ---------------- */}
-
                                 {loginButton}
-
 
                             </View>
 
                         )}
 
 
-                        {/* ========================================= */}
-                        {/*              PHONE AND PIN               */}
-                        {/* ========================================= */}
+                        {/* ================================= */}
+                        {/*          PHONE + PIN              */}
+                        {/* ================================= */}
 
                         {activeTab === "pin" && (
 
                             <View>
 
 
-                                {/* ---------------- PHONE NUMBER INPUT ---------------- */}
+                                {/* PHONE INPUT */}
 
                                 <View style={inputContainerStyle}>
 
@@ -531,18 +603,24 @@ if (token) {
                                     />
 
                                     <TextInput
-                                        placeholder="Enter the phone number"
+                                        placeholder="Enter your phone number"
                                         placeholderTextColor="#999"
                                         keyboardType="number-pad"
-                                        onChangeText={setPhone}
                                         maxLength={10}
                                         style={inputTextStyle}
+                                        value={phone}
+                                        onChangeText={(value) =>
+                                            setPhone(
+                                                value.replace(/\D/g, "").slice(0, 10)
+                                            )
+                                        }
+                                        editable={!loading}
                                     />
 
                                 </View>
 
 
-                                {/* ---------------- PIN INPUT ---------------- */}
+                                {/* PIN INPUT */}
 
                                 <View style={inputContainerStyle}>
 
@@ -552,13 +630,19 @@ if (token) {
                                     />
 
                                     <TextInput
-                                        placeholder="Enter the pin"
+                                        placeholder="Enter your PIN"
                                         placeholderTextColor="#999"
                                         keyboardType="number-pad"
-                                        maxLength={10}
-                                        onChangeText={setPin}
+                                        maxLength={8}
                                         style={inputTextStyle}
                                         secureTextEntry={!showpassword}
+                                        value={pin}
+                                        onChangeText={(value) =>
+                                            setPin(
+                                                value.replace(/\D/g, "").slice(0, 8)
+                                            )
+                                        }
+                                        editable={!loading}
                                     />
 
                                     {passwordEye}
@@ -566,15 +650,9 @@ if (token) {
                                 </View>
 
 
-                                {/* ---------------- REMEMBER ME ---------------- */}
-
                                 {rememberMe}
 
-
-                                {/* ---------------- LOGIN BUTTON ---------------- */}
-
                                 {loginButton}
-
 
                             </View>
 
@@ -584,36 +662,66 @@ if (token) {
 
                 </View>
 
-                     {/* ---------------- bottom VIEW ---------------- */}
 
-               
+                {/* ---------------- BOTTOM VIEW ---------------- */}
+
                 <View style={[
-                    isTablet ? styles.top_bar_tablet :styles.top_bar
+                    isTablet
+                        ? styles.top_bar_tablet
+                        : styles.top_bar
                 ]}>
 
-                <TouchableOpacity onPress={()=>router.push("/admin_login")}>
-                <Text style={[isTablet ? styles.admin_tablet : styles.admin]}>Admin Login</Text>
-               </TouchableOpacity>
 
-               <Pressable 
-               onPress={() => Linking.openURL("tel:9790051137")}
-               style={[isTablet ? styles.footer_tablet : styles.footer]}>
-                <Ionicons name="call-outline" style={[isTablet ? styles.f_icon_tablet : styles.f_icon]} />
-                <Text style={[isTablet ? styles.f_text_tablet : styles.f_text]}>Contact</Text>
-                
-               </Pressable>
+                    {/* ADMIN LOGIN */}
+
+                    <TouchableOpacity
+                        onPress={() => router.push("/admin_login")}
+                        disabled={loading}
+                    >
+
+                        <Text style={[
+                            isTablet
+                                ? styles.admin_tablet
+                                : styles.admin
+                        ]}>
+                            Admin Login
+                        </Text>
+
+                    </TouchableOpacity>
+
+
+                    {/* CONTACT */}
+
+                    <Pressable
+                        onPress={() => Linking.openURL("tel:9790051137")}
+                        style={[
+                            isTablet
+                                ? styles.footer_tablet
+                                : styles.footer
+                        ]}
+                    >
+
+                        <Ionicons
+                            name="call-outline"
+                            style={[
+                                isTablet
+                                    ? styles.f_icon_tablet
+                                    : styles.f_icon
+                            ]}
+                        />
+
+                        <Text style={[
+                            isTablet
+                                ? styles.f_text_tablet
+                                : styles.f_text
+                        ]}>
+                            Contact
+                        </Text>
+
+                    </Pressable>
 
                 </View>
 
-
-              
-
-
-
-
-
-
-{/* ------------------------------ end ------------------------------------------------ */}
             </View>
 
         </ScrollView>

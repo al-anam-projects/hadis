@@ -22,7 +22,7 @@ import org.example.backend.family.service.FamilyService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/family")
+@RequestMapping("/api/v1/hadis/family")
 @RequiredArgsConstructor
 @CrossOrigin(origins = {
         "http://localhost:8081",

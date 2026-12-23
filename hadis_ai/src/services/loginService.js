@@ -1,71 +1,146 @@
 
-import axios from "axios";
-import * as SecureStore from "expo-secure-store";
-import { Platform } from "react-native";
+import api from "./api";
 
-const API_URL = "https://hadis-60rn.onrender.com/api/v1/hadis";
-// const API_URL = "http://localhost:8080/api/v1/hadis";
+import {
+    saveToken,
+    getToken,
+    logout
+} from "./authStorage";
 
-// Save JWT token
-const saveToken = async (token) => {
+// ============================================
+// EXPORT TOKEN FUNCTIONS
+// ============================================
 
-    if (typeof token !== "string" || !token) {
-        throw new Error("Invalid JWT token received");
-    }
+export { getToken, logout };
 
-    if (Platform.OS === "web") {
-        localStorage.setItem("jwtToken", token);
-    } else {
-        await SecureStore.setItemAsync("jwtToken", token);
+
+// ============================================
+// VALIDATE TOKEN
+// ============================================
+
+export const validateToken = async () => {
+
+    try {
+
+        const token = await getToken();
+
+        return !!token;
+
+    } catch (error) {
+
+        console.log(
+            "Token validation error:",
+            error.message
+        );
+
+        return false;
     }
 };
 
-// Get JWT token
-export const getToken = async () => {
 
-    if (Platform.OS === "web") {
-        return localStorage.getItem("jwtToken");
-    }
+// ============================================
+// EMAIL + PASSWORD LOGIN
+// ============================================
 
-    return await SecureStore.getItemAsync("jwtToken");
-};
-
-// Email login
 export const emailLogin = async (email, password) => {
 
-    const response = await axios.post(
-        `${API_URL}/user/login`,
-        {
-            username: email,
-            password
+    try {
+
+        const response = await api.post("/user/login", {
+            username: email.trim(),
+            password: password
+        });
+
+        const { token, role } = response.data;
+
+        if (!token || !role) {
+            throw new Error("Invalid login response from server");
         }
-    );
 
-    const token = typeof response.data === "string"
-        ? response.data
-        : response.data.token;
+        await saveToken(token);
 
-    await saveToken(token);
+        return {
+            token,
+            role
+        };
 
-    return token;
+    } catch (error) {
+
+        console.log(
+            "Email Login Error:",
+            error.response?.data || error.message
+        );
+
+        throw error;
+    }
 };
 
-// Phone login
+
+// ============================================
+// PHONE + PIN LOGIN
+// ============================================
+
 export const phoneLogin = async (phone, pin) => {
 
-    const response = await axios.post(
-        `${API_URL}/user/pin-auth`,
-        {
-            phone,
-            pin
+    try {
+
+        const response = await api.post("/user/pin-auth", {
+            phone: phone.trim(),
+            pin: pin.trim()
+        });
+
+        const { token, role } = response.data;
+
+        if (!token || !role) {
+            throw new Error("Invalid login response from server");
         }
-    );
 
-    const token = typeof response.data === "string"
-        ? response.data
-        : response.data.token;
+        await saveToken(token);
 
-    await saveToken(token);
+        return {
+            token,
+            role
+        };
 
-    return token;
+    } catch (error) {
+
+        console.log(
+            "Phone Login Error:",
+            error.response?.data || error.message
+        );
+
+        throw error;
+    }
 };
+
+
+// ============================================
+// ADMIN REGISTER NEW USER
+// ============================================
+
+export const registerUser = async (userData) => {
+
+    try {
+
+        const response = await api.post("/register", userData);
+
+        return response.data;
+
+    } catch (error) {
+
+        console.log(
+            "Registration Error:",
+            error.response?.data || error.message
+        );
+
+        throw error;
+    }
+};
+
+
+// ============================================
+// LOGOUT
+// ============================================
+
+// logout is imported from authStorage.js
+// and exported above for reuse.

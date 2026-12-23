@@ -46,7 +46,7 @@ public class ConversationService {
 
         List<ChatMessage> messages =
                 chatMessageRepository
-                        .findTop20ByUserIdOrderByCreatedAtDesc(userId);
+                        .findTop1000ByUserIdOrderByCreatedAtDesc(userId);
 
         Collections.reverse(messages);
 

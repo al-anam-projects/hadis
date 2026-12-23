@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import {
     View,
@@ -11,7 +11,8 @@ import {
     Alert,
     ActivityIndicator,
     KeyboardAvoidingView,
-    Platform
+    Platform,
+    Keyboard
 } from "react-native";
 
 import { Ionicons } from "@expo/vector-icons";
@@ -27,53 +28,39 @@ import {
     searchFamilyMembers
 } from "../../services/familyService";
 
-
-// AVAILABLE RELATIONSHIPS
 const relationships = [
-    "FATHER",
-    "MOTHER",
-    "HUSBAND",
-    "WIFE",
-    "SON",
-    "DAUGHTER",
-    "BROTHER",
-    "SISTER",
-    "ELDER_BROTHER",
-    "YOUNGER_BROTHER",
-    "ELDER_SISTER",
-    "YOUNGER_SISTER",
-    "DAUGHTER_IN_LAW",
-    "SON_IN_LAW",
-    "GRANDFATHER",
-    "GRANDMOTHER",
-    "UNCLE",
-    "AUNT",
-    "COUSIN",
-    "OTHER"
+    "FATHER", "MOTHER", "HUSBAND", "WIFE",
+    "SON", "DAUGHTER", "BROTHER", "SISTER",
+    "ELDER_BROTHER", "YOUNGER_BROTHER",
+    "ELDER_SISTER", "YOUNGER_SISTER",
+    "DAUGHTER_IN_LAW", "SON_IN_LAW",
+    "GRANDFATHER", "GRANDMOTHER",
+    "UNCLE", "AUNT", "COUSIN", "OTHER"
 ];
 
+const showMessage = (title, message) => {
+    if (Platform.OS === "web") {
+        window.alert(`${title}\n\n${message}`);
+    } else {
+        Alert.alert(title, message);
+    }
+};
 
 export default function FamilyScreen() {
 
-    // RESPONSIVE
-    const {
-        isTablet,
-        isDesktopOrLargeTablet
-    } = useResponsive();
-
+    const { isTablet, isDesktopOrLargeTablet } = useResponsive();
     const tablet = isTablet || isDesktopOrLargeTablet;
 
+    const formScrollRef = useRef(null);
 
-    // STATES
     const [members, setMembers] = useState([]);
-    // FAMILY SEARCH
-const [searchKeyword, setSearchKeyword] = useState("");
-const [searching, setSearching] = useState(false);
-const [searchActive, setSearchActive] = useState(false);
+
+    const [searchKeyword, setSearchKeyword] = useState("");
+    const [searching, setSearching] = useState(false);
+    const [searchActive, setSearchActive] = useState(false);
 
     const [memberName, setMemberName] = useState("");
     const [relationship, setRelationship] = useState("");
-
     const [aliases, setAliases] = useState("");
     const [phoneNumber, setPhoneNumber] = useState("");
     const [whatsappNumber, setWhatsappNumber] = useState("");
@@ -88,9 +75,7 @@ const [searchActive, setSearchActive] = useState(false);
 
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
-
     const [error, setError] = useState("");
-
 
     // RESET FORM
     const resetForm = () => {
@@ -104,115 +89,99 @@ const [searchActive, setSearchActive] = useState(false);
         setNotes("");
     };
 
-    // SEARCH FAMILY MEMBERS
-const handleSearch = async () => {
-
-    const keyword = searchKeyword.trim();
-
-    if (!keyword) {
-        Alert.alert(
-            "Search",
-            "Please enter a name, alias or phone number."
-        );
-        return;
-    }
-
-    try {
-        setSearching(true);
-        setError("");
-
-        const result = await searchFamilyMembers(keyword);
-
-        setMembers(result);
-        setSearchActive(true);
-
-    } catch (err) {
-        console.log("Family search error:", err);
-
-        Alert.alert(
-            "Search Error",
-            err.response?.data?.message ||
-            "Unable to search family members."
-        );
-
-    } finally {
-        setSearching(false);
-    }
-};
-
-
-// CLEAR SEARCH
-const clearSearch = async () => {
-    setSearchKeyword("");
-    setSearchActive(false);
-    await loadFamilyMembers();
-};
-
-
-    // GET FAMILY MEMBERS
+    // LOAD MEMBERS
     const loadFamilyMembers = async () => {
-
         try {
             setError("");
 
             const result = await getFamilyMembers();
 
-            setMembers(result);
+            setMembers(Array.isArray(result) ? result : []);
 
         } catch (err) {
-
             console.log("Family loading error:", err);
-
-            setError(
-                "Unable to load family members. Please try again."
-            );
-
+            setError("Unable to load family members. Please try again.");
         } finally {
             setLoading(false);
         }
     };
 
-
     useEffect(() => {
         loadFamilyMembers();
     }, []);
 
+    // SEARCH
+    const handleSearch = async () => {
 
-    // OPEN ADD MODAL
+        const keyword = searchKeyword.trim();
+
+        if (!keyword) {
+            showMessage("Search", "Please enter a name, alias or phone number.");
+            return;
+        }
+
+        Keyboard.dismiss();
+
+        try {
+            setSearching(true);
+            setError("");
+
+            const result = await searchFamilyMembers(keyword);
+
+            setMembers(Array.isArray(result) ? result : []);
+            setSearchActive(true);
+
+        } catch (err) {
+            console.log("Search error:", err);
+
+            showMessage(
+                "Search Error",
+                err.response?.data?.message || "Unable to search family members."
+            );
+
+        } finally {
+            setSearching(false);
+        }
+    };
+
+    // CLEAR SEARCH
+    const clearSearch = async () => {
+        setSearchKeyword("");
+        setSearchActive(false);
+        setLoading(true);
+        await loadFamilyMembers();
+    };
+
+    // OPEN ADD
     const openAddModal = () => {
-
         setEditingMember(null);
         resetForm();
-
         setModalVisible(true);
     };
 
-
-    // OPEN EDIT MODAL
+    // OPEN EDIT
     const openEditModal = (member) => {
 
         setEditingMember(member);
 
         setMemberName(member.memberName || "");
         setRelationship(member.relationship || "");
-
         setAliases(member.aliases || "");
         setPhoneNumber(member.phoneNumber || "");
         setWhatsappNumber(member.whatsappNumber || "");
-
         setDateOfBirth(member.dateOfBirth || "");
         setAnniversaryDate(member.anniversaryDate || "");
-
         setNotes(member.notes || "");
 
         setModalVisible(true);
     };
 
-
     // CLOSE MODAL
     const closeModal = () => {
 
         if (saving) return;
+
+        Keyboard.dismiss();
 
         setModalVisible(false);
         setRelationshipVisible(false);
@@ -221,104 +190,78 @@ const clearSearch = async () => {
         resetForm();
     };
 
+    // KEYBOARD FIX:
+    // Scroll the form when an input receives focus.
+    const handleInputFocus = () => {
+
+        setTimeout(() => {
+            formScrollRef.current?.scrollToEnd({
+                animated: true
+            });
+        }, Platform.OS === "web" ? 100 : 350);
+    };
 
     // SAVE MEMBER
     const handleSaveMember = async () => {
 
         if (!memberName.trim()) {
-
-            Alert.alert(
-                "Name required",
-                "Please enter the family member's name."
-            );
-
+            showMessage("Name required", "Please enter the family member's name.");
             return;
         }
 
         if (!relationship) {
-
-            Alert.alert(
-                "Relationship required",
-                "Please select a relationship."
-            );
-
+            showMessage("Relationship required", "Please select a relationship.");
             return;
         }
 
-        // VALIDATE OPTIONAL DATE FIELDS
         const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
         if (dateOfBirth.trim() && !dateRegex.test(dateOfBirth.trim())) {
-
-            Alert.alert(
-                "Invalid date",
-                "Date of birth must use YYYY-MM-DD format."
-            );
-
+            showMessage("Invalid date", "Date of birth must use YYYY-MM-DD format.");
             return;
         }
 
-        if (
-            anniversaryDate.trim() &&
-            !dateRegex.test(anniversaryDate.trim())
-        ) {
-
-            Alert.alert(
-                "Invalid date",
-                "Anniversary date must use YYYY-MM-DD format."
-            );
-
+        if (anniversaryDate.trim() && !dateRegex.test(anniversaryDate.trim())) {
+            showMessage("Invalid date", "Anniversary date must use YYYY-MM-DD format.");
             return;
         }
 
-
-        // REQUEST DATA
         const data = {
-
             memberName: memberName.trim(),
-
             relationship,
-
             aliases: aliases.trim() || null,
-
             phoneNumber: phoneNumber.trim() || null,
-
             whatsappNumber: whatsappNumber.trim() || null,
-
             dateOfBirth: dateOfBirth.trim() || null,
-
             anniversaryDate: anniversaryDate.trim() || null,
-
             notes: notes.trim() || null
         };
-
 
         try {
 
             setSaving(true);
 
             if (editingMember) {
-
-                await updateFamilyMember(
-                    editingMember.id,
-                    data
-                );
-
+                await updateFamilyMember(editingMember.id, data);
             } else {
-
                 await addFamilyMember(data);
-
             }
 
             const wasEditing = !!editingMember;
+
+            Keyboard.dismiss();
 
             setModalVisible(false);
             setEditingMember(null);
             resetForm();
 
+            setSearchKeyword("");
+            setSearchActive(false);
+
+            setLoading(true);
             await loadFamilyMembers();
 
-            Alert.alert(
+            showMessage(
                 "Success",
                 wasEditing
                     ? "Family member updated successfully."
@@ -327,12 +270,11 @@ const clearSearch = async () => {
 
         } catch (err) {
 
-            console.log("Family save error:", err);
+            console.log("Save error:", err);
 
-            Alert.alert(
+            showMessage(
                 "Error",
-                err.response?.data?.message ||
-                "Unable to save family member."
+                err.response?.data?.message || "Unable to save family member."
             );
 
         } finally {
@@ -340,9 +282,39 @@ const clearSearch = async () => {
         }
     };
 
-
     // DELETE MEMBER
     const handleDeleteMember = async (member) => {
+
+        const performDelete = async () => {
+
+            try {
+
+                await deleteFamilyMember(member.id);
+
+                setLoading(true);
+
+                if (searchActive) {
+                    const result = await searchFamilyMembers(searchKeyword.trim());
+                    setMembers(Array.isArray(result) ? result : []);
+                    setLoading(false);
+                } else {
+                    await loadFamilyMembers();
+                }
+
+                if (Platform.OS === "web") {
+                    window.alert("Family member deleted successfully.");
+                }
+
+            } catch (err) {
+
+                console.log("Delete error:", err);
+
+                showMessage(
+                    "Delete Error",
+                    err.response?.data?.message || "Unable to delete family member."
+                );
+            }
+        };
 
         if (Platform.OS === "web") {
 
@@ -350,29 +322,12 @@ const clearSearch = async () => {
                 `Are you sure you want to delete ${member.memberName}?`
             );
 
-            if (!confirmed) return;
-
-            try {
-
-                await deleteFamilyMember(member.id);
-
-                await loadFamilyMembers();
-
-                window.alert("Family member deleted successfully.");
-
-            } catch (err) {
-
-                console.log("Delete error:", err);
-
-                window.alert(
-                    err.response?.data?.message ||
-                    "Unable to delete family member."
-                );
+            if (confirmed) {
+                await performDelete();
             }
 
             return;
         }
-
 
         Alert.alert(
             "Delete Family Member",
@@ -385,30 +340,11 @@ const clearSearch = async () => {
                 {
                     text: "Delete",
                     style: "destructive",
-
-                    onPress: async () => {
-
-                        try {
-
-                            await deleteFamilyMember(member.id);
-
-                            await loadFamilyMembers();
-
-                        } catch (err) {
-
-                            console.log("Delete error:", err);
-
-                            Alert.alert(
-                                "Error",
-                                "Unable to delete family member."
-                            );
-                        }
-                    }
+                    onPress: performDelete
                 }
             ]
         );
     };
-
 
     // FORMAT RELATIONSHIP
     const formatRelationship = (value) => {
@@ -421,522 +357,411 @@ const clearSearch = async () => {
             .replace(/\b\w/g, letter => letter.toUpperCase());
     };
 
-
-    // REUSABLE INPUT FIELD
+    // INPUT FIELD
     const renderInput = (
         label,
         value,
         onChangeText,
         placeholder,
         options = {}
-    ) => {
+    ) => (
 
-        return (
-            <View>
+        <View style={styles.field}>
 
-                <Text style={styles.input_label}>
-                    {label}
-                </Text>
+            <Text style={styles.inputLabel}>
+                {label}
+            </Text>
 
-                <TextInput
-                    value={value}
-                    onChangeText={onChangeText}
-                    placeholder={placeholder}
-                    placeholderTextColor="#8888A8"
-                    style={[
-                        tablet
-                            ? styles.text_input_tablet
-                            : styles.text_input,
-                        options.multiline && {
-                            minHeight: 90,
-                            textAlignVertical: "top",
-                            paddingTop: 12
-                        }
-                    ]}
-                    maxLength={options.maxLength}
-                    keyboardType={options.keyboardType || "default"}
-                    multiline={options.multiline || false}
-                    editable={!saving}
-                    autoCapitalize={options.autoCapitalize || "sentences"}
-                />
-
-                {options.hint && (
-                    <Text style={{
-                        color: "#8888A8",
-                        fontSize: 11,
-                        marginTop: 4,
-                        marginBottom: 8
-                    }}>
-                        {options.hint}
-                    </Text>
-                )}
-
-            </View>
-        );
-    };
-
-
-    // FAMILY MEMBER CARD
-    const renderMember = (member) => {
-
-        return (
-
-            <View
-                key={member.id}
+            <TextInput
+                value={value}
+                onChangeText={onChangeText}
+                placeholder={placeholder}
+                placeholderTextColor="#718579"
                 style={[
-                    tablet
-                        ? styles.member_card_tablet
-                        : styles.member_card
+                    styles.textInput,
+                    options.multiline && styles.multilineInput
                 ]}
-            >
+                maxLength={options.maxLength}
+                keyboardType={options.keyboardType || "default"}
+                multiline={options.multiline || false}
+                editable={!saving}
+                autoCapitalize={options.autoCapitalize || "sentences"}
+                returnKeyType={options.multiline ? "default" : "next"}
+                blurOnSubmit={false}
+                onFocus={handleInputFocus}
+                scrollEnabled={options.multiline || false}
+            />
 
-                <View style={styles.member_info}>
+            {!!options.hint && (
+                <Text style={styles.hintText}>
+                    {options.hint}
+                </Text>
+            )}
 
-                    <View style={[
-                        tablet
-                            ? styles.member_avatar_tablet
-                            : styles.member_avatar
-                    ]}>
+        </View>
+    );
 
-                        <Ionicons
-                            name="person"
-                            size={tablet ? 30 : 24}
-                            color="#B9C7FF"
-                        />
+    // MEMBER CARD
+    const renderMember = (member) => (
 
-                    </View>
+        <View
+            key={member.id}
+            style={[
+                styles.memberCard,
+                tablet && styles.memberCardTablet
+            ]}
+        >
 
-
-                    <View style={styles.member_details}>
-
-                        <Text style={[
-                            tablet
-                                ? styles.member_name_tablet
-                                : styles.member_name
-                        ]}>
-
-                            {member.memberName}
-
-                        </Text>
-
-
-                        <Text style={[
-                            tablet
-                                ? styles.member_relation_tablet
-                                : styles.member_relation
-                        ]}>
-
-                            {formatRelationship(member.relationship)}
-
-                        </Text>
-
-                        {!!member.phoneNumber && (
-                            <Text style={styles.member_relation}>
-                                {member.phoneNumber}
-                            </Text>
-                        )}
-
-                    </View>
-
-                </View>
-
-
-                <View style={styles.member_actions}>
-
-                    <Pressable
-                        onPress={() => openEditModal(member)}
-                        style={[
-                            tablet
-                                ? styles.action_button_tablet
-                                : styles.action_button
-                        ]}
-                    >
-
-                        <Ionicons
-                            name="create-outline"
-                            size={tablet ? 25 : 21}
-                            color="#AFC1FF"
-                        />
-
-                    </Pressable>
-
-
-                    <Pressable
-                        onPress={() => handleDeleteMember(member)}
-                        style={[
-                            tablet
-                                ? styles.action_button_tablet
-                                : styles.action_button
-                        ]}
-                    >
-
-                        <Ionicons
-                            name="trash-outline"
-                            size={tablet ? 25 : 21}
-                            color="#FF7777"
-                        />
-
-                    </Pressable>
-
-                </View>
-
-            </View>
-        );
-    };
-
-
-    // MAIN UI
-    return (
-
-        <View style={styles.container}>
-
-            {/* HEADER */}
-
-            <View style={[
-                tablet
-                    ? styles.header_tablet
-                    : styles.header
-            ]}>
-
-                <View>
-
-                    <Text style={[
-                        tablet
-                            ? styles.header_title_tablet
-                            : styles.header_title
-                    ]}>
-                        My Family
-                    </Text>
-
-
-                    <Text style={[
-                        tablet
-                            ? styles.header_sub_tablet
-                            : styles.header_sub
-                    ]}>
-                        Manage your family members
-                    </Text>
-
-                </View>
-
+            <View style={styles.memberInfo}>
 
                 <View style={[
-                    tablet
-                        ? styles.header_icon_tablet
-                        : styles.header_icon
+                    styles.avatar,
+                    tablet && styles.avatarTablet
                 ]}>
-
                     <Ionicons
-                        name="people"
-                        size={tablet ? 35 : 27}
-                        color="#B9C7FF"
+                        name="person"
+                        size={tablet ? 29 : 23}
+                        color="#43E68B"
                     />
+                </View>
+
+                <View style={styles.memberDetails}>
+
+                    <Text style={styles.memberName} numberOfLines={1}>
+                        {member.memberName}
+                    </Text>
+
+                    <Text style={styles.memberRelation}>
+                        {formatRelationship(member.relationship)}
+                    </Text>
+
+                    {!!member.phoneNumber && (
+                        <Text style={styles.memberPhone}>
+                            {member.phoneNumber}
+                        </Text>
+                    )}
 
                 </View>
 
             </View>
 
-
-            {/* ADD MEMBER BUTTON */}
-
-            <View style={styles.add_container}>
+            <View style={styles.memberActions}>
 
                 <Pressable
-                    onPress={openAddModal}
-                    style={[
-                        tablet
-                            ? styles.add_button_tablet
-                            : styles.add_button
-                    ]}
+                    onPress={() => openEditModal(member)}
+                    style={styles.actionButton}
                 >
-
                     <Ionicons
-                        name="person-add"
-                        color="#FFFFFF"
-                        size={tablet ? 25 : 21}
+                        name="create-outline"
+                        size={21}
+                        color="#43E68B"
                     />
+                </Pressable>
 
-                    <Text style={[
-                        tablet
-                            ? styles.add_button_text_tablet
-                            : styles.add_button_text
-                    ]}>
-                        Add Family Member
-                    </Text>
-
+                <Pressable
+                    onPress={() => handleDeleteMember(member)}
+                    style={[styles.actionButton, styles.deleteAction]}
+                >
+                    <Ionicons
+                        name="trash-outline"
+                        size={20}
+                        color="#FF7185"
+                    />
                 </Pressable>
 
             </View>
 
+        </View>
+    );
 
-            {/* MEMBER COUNT */}
+    return (
 
-            <View style={styles.section_header}>
+        <View style={styles.container}>
 
-                <Text style={[
-                    tablet
-                        ? styles.section_title_tablet
-                        : styles.section_title
+            {/* MAIN PAGE */}
+
+            <ScrollView
+                style={styles.pageScroll}
+                contentContainerStyle={styles.pageContent}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+            >
+
+                <View style={[
+                    styles.pageHeader,
+                    tablet && styles.pageHeaderTablet
                 ]}>
-                    {searchActive ? "Search Results" : "Family Members"}
-                </Text>
 
-
-                <View style={styles.count_badge}>
-
-                    <Text style={styles.count_text}>
-                        {members.length}
-                    </Text>
-
-                </View>
-
-            </View>
-
-            {/* FAMILY SEARCH */}
-
-<View style={{
-    flexDirection: "row",
-    alignItems: "center",
-    marginHorizontal: tablet ? 30 : 16,
-    marginTop: 15,
-    marginBottom: 15,
-    gap: 8
-}}>
-
-    <View style={{
-        flex: 1,
-        flexDirection: "row",
-        alignItems: "center",
-        backgroundColor: "#202039",
-        borderRadius: 12,
-        paddingHorizontal: 12,
-        minHeight: tablet ? 55 : 48,
-        borderWidth: 1,
-        borderColor: "#44446A"
-    }}>
-
-        <Ionicons
-            name="search"
-            size={22}
-            color="#B9C7FF"
-        />
-
-        <TextInput
-            value={searchKeyword}
-            onChangeText={setSearchKeyword}
-            placeholder="Search name, alias or phone..."
-            placeholderTextColor="#8888A8"
-            style={{
-                flex: 1,
-                color: "#FFFFFF",
-                fontSize: tablet ? 17 : 14,
-                marginLeft: 10,
-                paddingVertical: 8
-            }}
-            returnKeyType="search"
-            onSubmitEditing={handleSearch}
-        />
-
-        {searchKeyword.length > 0 && (
-            <Pressable onPress={clearSearch}>
-                <Ionicons
-                    name="close-circle"
-                    size={21}
-                    color="#B9C7FF"
-                />
-            </Pressable>
-        )}
-
-    </View>
-
-    <Pressable
-        onPress={handleSearch}
-        disabled={searching}
-        style={{
-            backgroundColor: "#6565E8",
-            paddingHorizontal: tablet ? 22 : 16,
-            minHeight: tablet ? 55 : 48,
-            justifyContent: "center",
-            alignItems: "center",
-            borderRadius: 12
-        }}
-    >
-
-        {searching ? (
-            <ActivityIndicator color="#FFFFFF" />
-        ) : (
-            <Text style={{
-                color: "#FFFFFF",
-                fontWeight: "600",
-                fontSize: tablet ? 16 : 14
-            }}>
-                Search
-            </Text>
-        )}
-
-    </Pressable>
-
-</View>
-
-
-            {/* FAMILY LIST */}
-
-            {loading ? (
-
-                <View style={styles.center_area}>
-
-                    <ActivityIndicator
-                        size="large"
-                        color="#7777FF"
-                    />
-
-                    <Text style={styles.status_text}>
-                        Loading family members...
-                    </Text>
-
-                </View>
-
-            ) : error ? (
-
-                <View style={styles.center_area}>
-
-                    <Ionicons
-                        name="cloud-offline-outline"
-                        size={45}
-                        color="#FF8888"
-                    />
-
-                    <Text style={styles.status_text}>
-                        {error}
-                    </Text>
-
-
-                    <Pressable
-                        onPress={loadFamilyMembers}
-                        style={styles.retry_button}
-                    >
-
-                        <Text style={styles.retry_text}>
-                            Try Again
+                    <View>
+                        <Text style={[
+                            styles.pageTitle,
+                            tablet && styles.pageTitleTablet
+                        ]}>
+                            My Family
                         </Text>
 
+                        <Text style={styles.pageSubtitle}>
+                            Manage your family members
+                        </Text>
+                    </View>
+
+                    <View style={[
+                        styles.headerIcon,
+                        tablet && styles.headerIconTablet
+                    ]}>
+                        <Ionicons
+                            name="people"
+                            size={tablet ? 34 : 27}
+                            color="#43E68B"
+                        />
+                    </View>
+
+                </View>
+
+                {/* ADD BUTTON */}
+
+                <Pressable
+                    onPress={openAddModal}
+                    style={styles.addButton}
+                >
+                    <Ionicons
+                        name="person-add"
+                        size={21}
+                        color="#06130B"
+                    />
+
+                    <Text style={styles.addButtonText}>
+                        Add Family Member
+                    </Text>
+
+                    <Ionicons
+                        name="arrow-forward"
+                        size={18}
+                        color="#06130B"
+                    />
+                </Pressable>
+
+                {/* SECTION */}
+
+                <View style={styles.sectionHeader}>
+
+                    <View>
+                        <Text style={styles.sectionTitle}>
+                            {searchActive ? "Search Results" : "Family Members"}
+                        </Text>
+
+                        <Text style={styles.sectionSubtitle}>
+                            {members.length} members
+                        </Text>
+                    </View>
+
+                    <View style={styles.countBadge}>
+                        <Text style={styles.countText}>
+                            {members.length}
+                        </Text>
+                    </View>
+
+                </View>
+
+                {/* SEARCH */}
+
+                <View style={styles.searchRow}>
+
+                    <View style={styles.searchBox}>
+
+                        <Ionicons
+                            name="search"
+                            size={20}
+                            color="#43E68B"
+                        />
+
+                        <TextInput
+                            value={searchKeyword}
+                            onChangeText={setSearchKeyword}
+                            placeholder="Search name, alias or phone..."
+                            placeholderTextColor="#718579"
+                            style={styles.searchInput}
+                            returnKeyType="search"
+                            onSubmitEditing={handleSearch}
+                        />
+
+                        {!!searchKeyword && (
+                            <Pressable onPress={clearSearch}>
+                                <Ionicons
+                                    name="close-circle"
+                                    size={20}
+                                    color="#82988A"
+                                />
+                            </Pressable>
+                        )}
+
+                    </View>
+
+                    <Pressable
+                        onPress={handleSearch}
+                        disabled={searching}
+                        style={styles.searchButton}
+                    >
+                        {searching
+                            ? <ActivityIndicator color="#06130B" />
+                            : <Ionicons name="arrow-forward" size={21} color="#06130B" />
+                        }
                     </Pressable>
 
                 </View>
 
-            ) : members.length === 0 ? (
+                {searchActive && (
+                    <Pressable
+                        onPress={clearSearch}
+                        style={styles.clearSearchButton}
+                    >
+                        <Text style={styles.clearSearchText}>
+                            Clear search and show all
+                        </Text>
+                    </Pressable>
+                )}
 
-                <View style={styles.center_area}>
+                {/* FAMILY LIST */}
 
-                    <Ionicons
-                        name="people-outline"
-                        size={60}
-                        color="#7777AA"
-                    />
+                {loading ? (
 
-                    <Text style={[
-                        tablet
-                            ? styles.empty_title_tablet
-                            : styles.empty_title
-                    ]}>
-{searchActive
-    ? "No Matching Family Members"
-    : "No Family Members Yet"}                    </Text>
+                    <View style={styles.stateBox}>
+                        <ActivityIndicator size="large" color="#43E68B" />
+                        <Text style={styles.stateText}>
+                            Loading family members...
+                        </Text>
+                    </View>
 
+                ) : error ? (
 
-                    <Text style={styles.status_text}>
-{searchActive
-    ? "Try another name, alias or phone number."
-    : "Add your family members to get started."}                    </Text>
+                    <View style={styles.stateBox}>
+                        <Ionicons
+                            name="cloud-offline-outline"
+                            size={42}
+                            color="#FF7185"
+                        />
 
-                </View>
+                        <Text style={styles.stateText}>
+                            {error}
+                        </Text>
 
-            ) : (
+                        <Pressable
+                            onPress={() => {
+                                setLoading(true);
+                                loadFamilyMembers();
+                            }}
+                            style={styles.retryButton}
+                        >
+                            <Text style={styles.retryText}>
+                                Try Again
+                            </Text>
+                        </Pressable>
+                    </View>
 
-                <ScrollView
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={[
-                        tablet
-                            ? styles.member_list_tablet
-                            : styles.member_list
-                    ]}
-                >
+                ) : members.length === 0 ? (
 
-                    {members.map(renderMember)}
+                    <View style={styles.stateBox}>
+                        <Ionicons
+                            name="people-outline"
+                            size={55}
+                            color="#43E68B"
+                        />
 
-                </ScrollView>
+                        <Text style={styles.emptyTitle}>
+                            {searchActive
+                                ? "No Matching Family Members"
+                                : "No Family Members Yet"}
+                        </Text>
 
-            )}
+                        <Text style={styles.stateText}>
+                            {searchActive
+                                ? "Try another name, alias or phone number."
+                                : "Add your family members to get started."}
+                        </Text>
+                    </View>
 
+                ) : (
+
+                    <View style={styles.memberList}>
+                        {members.map(renderMember)}
+                    </View>
+
+                )}
+
+            </ScrollView>
 
             {/* ADD / EDIT MODAL */}
 
             <Modal
                 visible={modalVisible}
                 transparent
-                animationType="fade"
+                animationType="slide"
                 onRequestClose={closeModal}
+                statusBarTranslucent
             >
 
                 <KeyboardAvoidingView
-                    style={styles.modal_overlay}
-                    behavior={
-                        Platform.OS === "ios"
-                            ? "padding"
-                            : undefined
-                    }
+                    style={styles.modalOverlay}
+                    behavior={Platform.OS === "ios" ? "padding" : "height"}
+                    keyboardVerticalOffset={Platform.OS === "ios" ? 20 : 0}
                 >
 
+                    <Pressable
+                        style={styles.modalBackdrop}
+                        onPress={closeModal}
+                    />
+
                     <View style={[
-                        tablet
-                            ? styles.modal_box_tablet
-                            : styles.modal_box
+                        styles.modalCard,
+                        tablet && styles.modalCardTablet
                     ]}>
+
+                        <View style={styles.modalHandle} />
 
                         {/* MODAL HEADER */}
 
-                        <View style={styles.modal_header}>
+                        <View style={styles.modalHeader}>
 
-                            <Text style={[
-                                tablet
-                                    ? styles.modal_title_tablet
-                                    : styles.modal_title
-                            ]}>
+                            <View style={{ flex: 1 }}>
+                                <Text style={styles.modalTitle}>
+                                    {editingMember
+                                        ? "Edit Member"
+                                        : "Add Family Member"}
+                                </Text>
 
-                                {editingMember
-                                    ? "Edit Member"
-                                    : "Add Family Member"}
-
-                            </Text>
-
+                                <Text style={styles.modalSubtitle}>
+                                    Enter the family member details
+                                </Text>
+                            </View>
 
                             <Pressable
                                 onPress={closeModal}
                                 disabled={saving}
+                                style={styles.closeButton}
                             >
-
                                 <Ionicons
                                     name="close"
-                                    size={28}
+                                    size={22}
                                     color="#FFFFFF"
                                 />
-
                             </Pressable>
 
                         </View>
 
-
-                        {/* FORM FIELDS */}
+                        {/* KEYBOARD-AWARE FORM */}
 
                         <ScrollView
-                            style={{
-                                maxHeight: tablet ? 550 : 400
-                            }}
+                            ref={formScrollRef}
+                            style={styles.formScroll}
+                            contentContainerStyle={styles.formContent}
                             showsVerticalScrollIndicator={true}
                             keyboardShouldPersistTaps="handled"
+                            keyboardDismissMode={
+                                Platform.OS === "ios"
+                                    ? "interactive"
+                                    : "on-drag"
+                            }
                         >
-
-                            {/* MEMBER NAME */}
 
                             {renderInput(
                                 "Member Name",
@@ -946,47 +771,41 @@ const clearSearch = async () => {
                                 { maxLength: 100 }
                             )}
 
-
                             {/* RELATIONSHIP */}
 
-                            <Text style={styles.input_label}>
-                                Relationship
-                            </Text>
+                            <View style={styles.field}>
 
-
-                            <Pressable
-                                onPress={() => setRelationshipVisible(true)}
-                                disabled={saving}
-                                style={[
-                                    tablet
-                                        ? styles.relationship_input_tablet
-                                        : styles.relationship_input
-                                ]}
-                            >
-
-                                <Text style={[
-                                    relationship
-                                        ? styles.selected_relation
-                                        : styles.placeholder_relation
-                                ]}>
-
-                                    {relationship
-                                        ? formatRelationship(relationship)
-                                        : "Select relationship"}
-
+                                <Text style={styles.inputLabel}>
+                                    Relationship
                                 </Text>
 
+                                <Pressable
+                                    onPress={() => {
+                                        Keyboard.dismiss();
+                                        setRelationshipVisible(true);
+                                    }}
+                                    style={styles.relationshipInput}
+                                >
 
-                                <Ionicons
-                                    name="chevron-down"
-                                    size={22}
-                                    color="#B9C7FF"
-                                />
+                                    <Text style={
+                                        relationship
+                                            ? styles.selectedRelation
+                                            : styles.placeholderRelation
+                                    }>
+                                        {relationship
+                                            ? formatRelationship(relationship)
+                                            : "Select relationship"}
+                                    </Text>
 
-                            </Pressable>
+                                    <Ionicons
+                                        name="chevron-down"
+                                        size={21}
+                                        color="#43E68B"
+                                    />
 
+                                </Pressable>
 
-                            {/* ALIASES */}
+                            </View>
 
                             {renderInput(
                                 "Aliases / Nicknames",
@@ -999,9 +818,6 @@ const clearSearch = async () => {
                                 }
                             )}
 
-
-                            {/* PHONE NUMBER */}
-
                             {renderInput(
                                 "Phone Number",
                                 phoneNumber,
@@ -1012,9 +828,6 @@ const clearSearch = async () => {
                                     keyboardType: "phone-pad"
                                 }
                             )}
-
-
-                            {/* WHATSAPP NUMBER */}
 
                             {renderInput(
                                 "WhatsApp Number",
@@ -1027,9 +840,6 @@ const clearSearch = async () => {
                                 }
                             )}
 
-
-                            {/* DATE OF BIRTH */}
-
                             {renderInput(
                                 "Date of Birth",
                                 dateOfBirth,
@@ -1040,9 +850,6 @@ const clearSearch = async () => {
                                     hint: "Example: 2000-05-15"
                                 }
                             )}
-
-
-                            {/* ANNIVERSARY DATE */}
 
                             {renderInput(
                                 "Anniversary Date",
@@ -1055,9 +862,6 @@ const clearSearch = async () => {
                                 }
                             )}
 
-
-                            {/* NOTES */}
-
                             {renderInput(
                                 "Important Notes",
                                 notes,
@@ -1065,47 +869,46 @@ const clearSearch = async () => {
                                 "Enter important information...",
                                 {
                                     multiline: true,
-                                    maxLength: 2000,
-                                    autoCapitalize: "sentences"
+                                    maxLength: 2000
                                 }
                             )}
 
                         </ScrollView>
 
+                        {/* ACTION BUTTONS */}
 
-                        {/* MODAL BUTTONS */}
-
-                        <View style={styles.modal_actions}>
+                        <View style={styles.modalActions}>
 
                             <Pressable
                                 onPress={closeModal}
                                 disabled={saving}
-                                style={styles.cancel_button}
+                                style={styles.cancelButton}
                             >
-
-                                <Text style={styles.cancel_text}>
+                                <Text style={styles.cancelText}>
                                     Cancel
                                 </Text>
-
                             </Pressable>
-
 
                             <Pressable
                                 onPress={handleSaveMember}
                                 disabled={saving}
-                                style={styles.save_button}
+                                style={styles.saveButton}
                             >
 
                                 {saving ? (
-
-                                    <ActivityIndicator color="#FFFFFF" />
-
+                                    <ActivityIndicator color="#06130B" />
                                 ) : (
+                                    <>
+                                        <Ionicons
+                                            name="checkmark"
+                                            size={19}
+                                            color="#06130B"
+                                        />
 
-                                    <Text style={styles.save_text}>
-                                        {editingMember ? "Update" : "Save"}
-                                    </Text>
-
+                                        <Text style={styles.saveText}>
+                                            {editingMember ? "Update" : "Save"}
+                                        </Text>
+                                    </>
                                 )}
 
                             </Pressable>
@@ -1118,87 +921,93 @@ const clearSearch = async () => {
 
             </Modal>
 
-
-            {/* RELATIONSHIP OPTIONS MODAL */}
+            {/* RELATIONSHIP SELECTOR */}
 
             <Modal
                 visible={relationshipVisible}
                 transparent
-                animationType="slide"
+                animationType="fade"
                 onRequestClose={() => setRelationshipVisible(false)}
             >
 
-                <View style={styles.modal_overlay}>
+                <View style={styles.relationOverlay}>
+
+                    <Pressable
+                        style={styles.modalBackdrop}
+                        onPress={() => setRelationshipVisible(false)}
+                    />
 
                     <View style={[
-                        tablet
-                            ? styles.relation_list_box_tablet
-                            : styles.relation_list_box
+                        styles.relationCard,
+                        tablet && styles.relationCardTablet
                     ]}>
 
-                        <View style={styles.modal_header}>
+                        <View style={styles.modalHeader}>
 
-                            <Text style={[
-                                tablet
-                                    ? styles.modal_title_tablet
-                                    : styles.modal_title
-                            ]}>
-                                Select Relationship
-                            </Text>
+                            <View>
+                                <Text style={styles.modalTitle}>
+                                    Select Relationship
+                                </Text>
 
+                                <Text style={styles.modalSubtitle}>
+                                    Choose a family relation
+                                </Text>
+                            </View>
 
                             <Pressable
                                 onPress={() => setRelationshipVisible(false)}
+                                style={styles.closeButton}
                             >
-
                                 <Ionicons
                                     name="close"
-                                    size={28}
+                                    size={22}
                                     color="#FFFFFF"
                                 />
-
                             </Pressable>
 
                         </View>
 
-
                         <ScrollView
+                            style={styles.relationshipScroll}
+                            keyboardShouldPersistTaps="handled"
                             showsVerticalScrollIndicator={false}
                         >
 
-                            {relationships.map(item => (
+                            {relationships.map(item => {
 
-                                <Pressable
-                                    key={item}
-                                    onPress={() => {
-                                        setRelationship(item);
-                                        setRelationshipVisible(false);
-                                    }}
-                                    style={[
-                                        styles.relation_option,
-                                        relationship === item &&
-                                        styles.relation_option_selected
-                                    ]}
-                                >
+                                const selected = relationship === item;
 
-                                    <Text style={styles.relation_option_text}>
-                                        {formatRelationship(item)}
-                                    </Text>
+                                return (
+                                    <Pressable
+                                        key={item}
+                                        onPress={() => {
+                                            setRelationship(item);
+                                            setRelationshipVisible(false);
+                                        }}
+                                        style={[
+                                            styles.relationOption,
+                                            selected && styles.relationOptionSelected
+                                        ]}
+                                    >
 
+                                        <Text style={[
+                                            styles.relationOptionText,
+                                            selected && styles.relationOptionTextSelected
+                                        ]}>
+                                            {formatRelationship(item)}
+                                        </Text>
 
-                                    {relationship === item && (
+                                        {selected && (
+                                            <Ionicons
+                                                name="checkmark-circle"
+                                                size={21}
+                                                color="#43E68B"
+                                            />
+                                        )}
 
-                                        <Ionicons
-                                            name="checkmark-circle"
-                                            color="#7777FF"
-                                            size={23}
-                                        />
-
-                                    )}
-
-                                </Pressable>
-
-                            ))}
+                                    </Pressable>
+                                );
+                            })}
 
                         </ScrollView>
 

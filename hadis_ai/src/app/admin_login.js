@@ -7,38 +7,47 @@ import {
     TextInput,
     Pressable,
     ScrollView,
-    Linking
+    Linking,
+    Alert,
+    ActivityIndicator
 } from "react-native";
 
 import { useRouter } from "expo-router";
-
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 
 import styles from "../styles/login";
 import { useResponsive } from "../utils/responive";
 
+import {
+    emailLogin,
+    phoneLogin,
+    logout
+} from "../services/loginService";
+
 
 export default function AdminLogin() {
 
     const router = useRouter();
+
     // ---------------- STATE MANAGEMENT ----------------
 
     const [activeTab, setActiveTab] = useState("email");
     const [showpassword, setShowpassword] = useState(false);
     const [checked, setChecked] = useState(false);
 
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+
+    const [phone, setPhone] = useState("");
+    const [pin, setPin] = useState("");
+
+    const [loading, setLoading] = useState(false);
+
 
     // ---------------- RESPONSIVE HOOK ----------------
 
     const {
-        width,
-        height,
-        isLandscape,
-        isSmallPhone,
-        isMediumPhone,
-        isLargePhone,
-        isPhone,
         isTablet,
         isDesktopOrLargeTablet
     } = useResponsive();
@@ -60,6 +69,7 @@ export default function AdminLogin() {
     // ---------------- TAB STYLE FUNCTION ----------------
 
     const tabStyle = (tab) => [
+
         activeTab === tab
             ? styles.middle_top_cont_active
             : styles.middle_top_cont,
@@ -75,6 +85,7 @@ export default function AdminLogin() {
     // ---------------- TAB ICON STYLE ----------------
 
     const tabIconStyle = (tab) => [
+
         activeTab === tab
             ? styles.icon_active
             : styles.icon,
@@ -90,6 +101,7 @@ export default function AdminLogin() {
     // ---------------- TAB TEXT STYLE ----------------
 
     const tabTextStyle = (tab) => [
+
         activeTab === tab
             ? styles.icon_text_active
             : styles.icon_text,
@@ -150,19 +162,160 @@ export default function AdminLogin() {
         styles.login_text_tablet
     );
 
-    // ---------------- BOTTOM STYLE ----------------
-    const headsetStyle = rs(
-        styles.headset,
-        styles.headset_tablet
-    )
+
+    // =====================================================
+    //                 EMAIL ADMIN LOGIN
+    // =====================================================
+
+    const handleEmailLogin = async () => {
+
+        if (!email.trim() || !password) {
+
+            Alert.alert(
+                "Missing Details",
+                "Please enter your email and password."
+            );
+
+            return;
+        }
+
+        try {
+
+            setLoading(true);
+
+            const result = await emailLogin(
+                email.trim(),
+                password
+            );
+
+            // CHECK ROLE
+
+            if (result.role !== "ADMIN") {
+
+                await logout();
+
+                Alert.alert(
+                    "Access Denied",
+                    "Only administrators can access registration."
+                );
+
+                return;
+            }
+
+            // ADMIN ALLOWED
+
+            router.replace("/register");
+
+        } catch (error) {
+
+            console.log(
+                "Admin Email Login Error:",
+                error.response?.data || error.message
+            );
+
+            await logout();
+
+            Alert.alert(
+                "Login Failed",
+                error.response?.data?.message ||
+                error.message ||
+                "Invalid email or password."
+            );
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
 
 
-    // ---------------- PASSWORD EYE COMPONENT ----------------
+    // =====================================================
+    //                  PHONE + PIN LOGIN
+    // =====================================================
+
+    const handlePhoneLogin = async () => {
+
+        if (!phone.trim() || !pin.trim()) {
+
+            Alert.alert(
+                "Missing Details",
+                "Please enter your phone number and PIN."
+            );
+
+            return;
+        }
+
+        if (!/^\d{10}$/.test(phone.trim())) {
+
+            Alert.alert(
+                "Invalid Phone",
+                "Enter a valid 10 digit phone number."
+            );
+
+            return;
+        }
+
+        try {
+
+            setLoading(true);
+
+            const result = await phoneLogin(
+                phone.trim(),
+                pin.trim()
+            );
+
+            // CHECK ROLE
+
+            if (result.role !== "ADMIN") {
+
+                await logout();
+
+                Alert.alert(
+                    "Access Denied",
+                    "Only administrators can access registration."
+                );
+
+                return;
+            }
+
+            // ADMIN ALLOWED
+
+            router.replace("/register");
+
+        } catch (error) {
+
+            console.log(
+                "Admin Phone Login Error:",
+                error.response?.data || error.message
+            );
+
+            await logout();
+
+            Alert.alert(
+                "Login Failed",
+                error.response?.data?.message ||
+                error.message ||
+                "Invalid phone number or PIN."
+            );
+
+        } finally {
+
+            setLoading(false);
+
+        }
+    };
+
+
+    // =====================================================
+    //                   PASSWORD EYE
+    // =====================================================
 
     const passwordEye = (
 
         <TouchableOpacity
             onPress={() => setShowpassword(!showpassword)}
+            disabled={loading}
         >
 
             <Ionicons
@@ -179,13 +332,16 @@ export default function AdminLogin() {
     );
 
 
-    // ---------------- REMEMBER ME COMPONENT ----------------
+    // =====================================================
+    //                    REMEMBER ME
+    // =====================================================
 
     const rememberMe = (
 
         <Pressable
             onPress={() => setChecked(!checked)}
             style={rememberContainerStyle}
+            disabled={loading}
         >
 
             <Ionicons
@@ -206,15 +362,36 @@ export default function AdminLogin() {
     );
 
 
-    // ---------------- LOGIN BUTTON COMPONENT ----------------
+    // =====================================================
+    //                    LOGIN BUTTON
+    // =====================================================
 
     const loginButton = (
 
-        <TouchableOpacity style={loginContainerStyle}>
+        <TouchableOpacity
+            style={[
+                loginContainerStyle,
+                loading && { opacity: 0.6 }
+            ]}
+            onPress={
+                activeTab === "email"
+                    ? handleEmailLogin
+                    : handlePhoneLogin
+            }
+            disabled={loading}
+        >
 
-            <Text style={loginTextStyle}>
-                Login
-            </Text>
+            {loading ? (
+
+                <ActivityIndicator color="#ffffff" />
+
+            ) : (
+
+                <Text style={loginTextStyle}>
+                    Login
+                </Text>
+
+            )}
 
         </TouchableOpacity>
 
@@ -237,14 +414,10 @@ export default function AdminLogin() {
             showsVerticalScrollIndicator={false}
         >
 
-            {/* ---------------- MAIN CONTAINER ---------------- */}
-
             <View style={rs(
                 styles.main,
                 styles.main_tablet
             )}>
-
-             
 
 
                 {/* ---------------- TOP VIEW ---------------- */}
@@ -254,8 +427,6 @@ export default function AdminLogin() {
                     styles.topView_tablet
                 )}>
 
-                    {/* ---------------- LOGO IMAGE ---------------- */}
-
                     <Image
                         source={require("../../assets/icon/login_logo.png")}
                         style={rs(
@@ -264,9 +435,6 @@ export default function AdminLogin() {
                         )}
                     />
 
-
-                    {/* ---------------- TITLE ---------------- */}
-
                     <Text style={rs(
                         styles.title,
                         styles.title_tablet
@@ -274,14 +442,11 @@ export default function AdminLogin() {
                         Admin Login
                     </Text>
 
-
-                    {/* ---------------- SUBTITLE ---------------- */}
-
                     <Text style={rs(
                         styles.subtitle,
                         styles.subtitle_tablet
                     )}>
-                        Admin pannel login to continue
+                        Admin panel login to continue
                     </Text>
 
                 </View>
@@ -295,18 +460,16 @@ export default function AdminLogin() {
                 )}>
 
 
-                    {/* ---------------- MIDDLE TOP ---------------- */}
+                    {/* ---------------- TABS ---------------- */}
 
                     <View style={rs(
                         styles.middle_top,
                         styles.middle_top_tablet
                     )}>
 
-
-                        {/* ---------------- EMAIL TAB ---------------- */}
-
                         <TouchableOpacity
                             onPress={() => setActiveTab("email")}
+                            disabled={loading}
                         >
 
                             <View style={tabStyle("email")}>
@@ -325,10 +488,9 @@ export default function AdminLogin() {
                         </TouchableOpacity>
 
 
-                        {/* ---------------- PHONE TAB ---------------- */}
-
                         <TouchableOpacity
                             onPress={() => setActiveTab("pin")}
+                            disabled={loading}
                         >
 
                             <View style={tabStyle("pin")}>
@@ -349,7 +511,7 @@ export default function AdminLogin() {
                     </View>
 
 
-                    {/* ---------------- MIDDLE BOTTOM ---------------- */}
+                    {/* ---------------- FORM ---------------- */}
 
                     <View style={rs(
                         styles.form_container,
@@ -357,16 +519,11 @@ export default function AdminLogin() {
                     )}>
 
 
-                        {/* ========================================= */}
-                        {/*              EMAIL LOGIN                 */}
-                        {/* ========================================= */}
+                        {/* EMAIL LOGIN */}
 
                         {activeTab === "email" && (
 
                             <View>
-
-
-                                {/* ---------------- EMAIL INPUT ---------------- */}
 
                                 <View style={inputContainerStyle}>
 
@@ -376,17 +533,19 @@ export default function AdminLogin() {
                                     />
 
                                     <TextInput
-                                        placeholder="Enter the email or phone number"
+                                        placeholder="Enter admin email"
                                         placeholderTextColor="#999"
                                         style={inputTextStyle}
                                         keyboardType="email-address"
                                         autoCapitalize="none"
+                                        autoCorrect={false}
+                                        value={email}
+                                        onChangeText={setEmail}
+                                        editable={!loading}
                                     />
 
                                 </View>
 
-
-                                {/* ---------------- PASSWORD INPUT ---------------- */}
 
                                 <View style={inputContainerStyle}>
 
@@ -400,6 +559,9 @@ export default function AdminLogin() {
                                         placeholderTextColor="#999"
                                         style={inputTextStyle}
                                         secureTextEntry={!showpassword}
+                                        value={password}
+                                        onChangeText={setPassword}
+                                        editable={!loading}
                                     />
 
                                     {passwordEye}
@@ -407,31 +569,20 @@ export default function AdminLogin() {
                                 </View>
 
 
-                                {/* ---------------- REMEMBER ME ---------------- */}
-
                                 {rememberMe}
 
-
-                                {/* ---------------- LOGIN BUTTON ---------------- */}
-
                                 {loginButton}
-
 
                             </View>
 
                         )}
 
 
-                        {/* ========================================= */}
-                        {/*              PHONE AND PIN               */}
-                        {/* ========================================= */}
+                        {/* PHONE + PIN LOGIN */}
 
                         {activeTab === "pin" && (
 
                             <View>
-
-
-                                {/* ---------------- PHONE NUMBER INPUT ---------------- */}
 
                                 <View style={inputContainerStyle}>
 
@@ -441,17 +592,22 @@ export default function AdminLogin() {
                                     />
 
                                     <TextInput
-                                        placeholder="Enter the phone number"
+                                        placeholder="Enter admin phone number"
                                         placeholderTextColor="#999"
                                         keyboardType="number-pad"
                                         maxLength={10}
                                         style={inputTextStyle}
+                                        value={phone}
+                                        onChangeText={(value) =>
+                                            setPhone(
+                                                value.replace(/\D/g, "").slice(0, 10)
+                                            )
+                                        }
+                                        editable={!loading}
                                     />
 
                                 </View>
 
-
-                                {/* ---------------- PIN INPUT ---------------- */}
 
                                 <View style={inputContainerStyle}>
 
@@ -461,12 +617,19 @@ export default function AdminLogin() {
                                     />
 
                                     <TextInput
-                                        placeholder="Enter the pin"
+                                        placeholder="Enter the PIN"
                                         placeholderTextColor="#999"
                                         keyboardType="number-pad"
-                                        maxLength={6}
+                                        maxLength={8}
                                         style={inputTextStyle}
                                         secureTextEntry={!showpassword}
+                                        value={pin}
+                                        onChangeText={(value) =>
+                                            setPin(
+                                                value.replace(/\D/g, "").slice(0, 8)
+                                            )
+                                        }
+                                        editable={!loading}
                                     />
 
                                     {passwordEye}
@@ -474,15 +637,9 @@ export default function AdminLogin() {
                                 </View>
 
 
-                                {/* ---------------- REMEMBER ME ---------------- */}
-
                                 {rememberMe}
 
-
-                                {/* ---------------- LOGIN BUTTON ---------------- */}
-
                                 {loginButton}
-
 
                             </View>
 
@@ -492,36 +649,61 @@ export default function AdminLogin() {
 
                 </View>
 
-                     {/* ---------------- bottom VIEW ---------------- */}
 
-               
+                {/* ---------------- BOTTOM VIEW ---------------- */}
+
                 <View style={[
-                    isTablet ? styles.top_bar_tablet :styles.top_bar
+                    isTablet
+                        ? styles.top_bar_tablet
+                        : styles.top_bar
                 ]}>
 
-                <TouchableOpacity onPress={()=>router.push("/login")}>
-                <Text style={[isTablet ? styles.admin_tablet : styles.admin]}>User Login</Text>
-               </TouchableOpacity>
+                    <TouchableOpacity
+                        onPress={() => router.push("/login")}
+                        disabled={loading}
+                    >
 
-               <Pressable 
-               onPress={() => Linking.openURL("tel:9790051137")}
-               style={[isTablet ? styles.footer_tablet : styles.footer]}>
-                <Ionicons name="call-outline" style={[isTablet ? styles.f_icon_tablet : styles.f_icon]} />
-                <Text style={[isTablet ? styles.f_text_tablet : styles.f_text]}>Contact</Text>
-                
-               </Pressable>
+                        <Text style={[
+                            isTablet
+                                ? styles.admin_tablet
+                                : styles.admin
+                        ]}>
+                            User Login
+                        </Text>
+
+                    </TouchableOpacity>
+
+
+                    <Pressable
+                        onPress={() => Linking.openURL("tel:9790051137")}
+                        style={[
+                            isTablet
+                                ? styles.footer_tablet
+                                : styles.footer
+                        ]}
+                    >
+
+                        <Ionicons
+                            name="call-outline"
+                            style={[
+                                isTablet
+                                    ? styles.f_icon_tablet
+                                    : styles.f_icon
+                            ]}
+                        />
+
+                        <Text style={[
+                            isTablet
+                                ? styles.f_text_tablet
+                                : styles.f_text
+                        ]}>
+                            Contact
+                        </Text>
+
+                    </Pressable>
 
                 </View>
 
-
-              
-
-
-
-
-
-
-{/* ------------------------------ end ------------------------------------------------ */}
             </View>
 
         </ScrollView>

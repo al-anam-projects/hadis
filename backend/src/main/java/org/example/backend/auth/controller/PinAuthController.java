@@ -1,9 +1,12 @@
 package org.example.backend.auth.controller;
 
 import org.example.backend.auth.dto.PinAuthRequestDTO;
+import org.example.backend.auth.dto.AuthResponseDTO;
 import org.example.backend.auth.service.PinAuthService;
 import org.example.backend.auth.util.JwtUtils;
 import org.example.backend.register.entity.Users;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -12,7 +15,6 @@ import org.springframework.web.bind.annotation.*;
         "http://localhost:8081",
         "http://127.0.0.1:8081"
 })
-
 public class PinAuthController {
 
     private final PinAuthService pinAuthService;
@@ -26,19 +28,22 @@ public class PinAuthController {
         this.jwtUtils = jwtUtils;
     }
 
-    //------------------- PIN login and generate token -----------
-
     @PostMapping("/pin-auth")
-    public String generateToken(
+    public ResponseEntity<AuthResponseDTO> generateToken(
             @RequestBody PinAuthRequestDTO pinAuthRequestDTO) {
 
-        // 1. Authenticate phone number and PIN
+        // Authenticate phone and PIN
         Users user = pinAuthService.authenticateWithPin(pinAuthRequestDTO);
 
-        // 2. Extract user ID
-        Long id = user.getId();
+        // Generate JWT
+        String token = jwtUtils.generateToken(user.getId());
 
-        // 3. Generate JWT
-        return jwtUtils.generateToken(id);
+        // Get role from database
+        String role = user.getRole().name();
+
+        // Return JWT and role
+        return ResponseEntity.ok(
+                new AuthResponseDTO(token, role)
+        );
     }
 }

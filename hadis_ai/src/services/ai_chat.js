@@ -1,13 +1,10 @@
-
 import api from "./api";
 
 // Send message to Hadis AI
 export const sendChatMessage = async (message) => {
-
     try {
-
         const response = await api.post(
-            "/api/ai/chat",
+            "/ai/chat",
             {
                 message: message
             }
@@ -16,7 +13,6 @@ export const sendChatMessage = async (message) => {
         return response.data;
 
     } catch (error) {
-
         console.log(
             "Chat API Error:",
             error.response?.data || error.message

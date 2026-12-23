@@ -13,6 +13,9 @@ public interface FamilyMemberRepository
     // GET ALL FAMILY MEMBERS
     List<FamilyMember> findByOwnerUserId(Long ownerUserId);
 
+    // COUNT FAMILY MEMBERS
+    long countByOwnerUserId(Long ownerUserId);
+
     // FIND MEMBER BY ID AND OWNER
     Optional<FamilyMember> findByIdAndOwnerUserId(
             Long id,

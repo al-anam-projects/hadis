@@ -9,6 +9,6 @@ import java.util.List;
 @Repository
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
-    List<ChatMessage> findTop20ByUserIdOrderByCreatedAtDesc(Long userId);
+    List<ChatMessage> findTop1000ByUserIdOrderByCreatedAtDesc(Long userId);
 
 }

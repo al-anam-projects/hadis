@@ -1,9 +1,6 @@
-
 import axios from "axios";
 import { getToken } from "./loginService";
-
-const API_URL = "https://hadis-60rn.onrender.com";
-// const API_URL = "http://localhost:8080";
+import { API_URL } from "./config";
 
 const api = axios.create({
     baseURL: API_URL,
@@ -16,7 +13,6 @@ const api = axios.create({
 // JWT interceptor
 api.interceptors.request.use(
     async (config) => {
-
         const token = await getToken();
 
         if (token) {
@@ -25,9 +21,7 @@ api.interceptors.request.use(
 
         return config;
     },
-    (error) => {
-        return Promise.reject(error);
-    }
+    (error) => Promise.reject(error)
 );
 
 export default api;

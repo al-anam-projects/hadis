@@ -1,334 +1,369 @@
-import { StyleSheet } from "react-native";
 
+import { StyleSheet, Dimensions } from "react-native";
 
-const styles = StyleSheet.create({
+const { width, height } = Dimensions.get("window");
 
-    
-  top_bar: {
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingTop: 20,
-    paddingBottom: 10
-  },
+const isSmallScreen = width < 380;
+const isLargeScreen = width >= 768;
 
-  top_title: {
-    fontSize: 18,
-    color: "#ffffff",
-    fontWeight: 700
-  },
+export default StyleSheet.create({
 
-  top_sub: {
-    fontSize: 11,
-    color: "#caafaf",
-    fontWeight: 400
-  },
+    // ---------------- MAIN SCREEN ----------------
 
-mic: {
-  
-  fontSize: 130,
-  width:150,
-  height:150,
-  textAlign:'center',
-  color: "#b4bbc9",
-  borderColor: "#0e2a79",
-  borderWidth: 2,
-  backgroundColor: "#1f073d",
-  borderRadius: 100,
-
-  // Shadow
-  shadowColor: "#0f5ba1",
-  shadowOffset: {
-    width: 0,
-    height: 1,
-  },
-  shadowOpacity: 0.8,
-  shadowRadius: 5,
-  elevation: 5,
-},
-
-mic_outer:{
-
-marginTop:20,
-flexDirection:"column",
-alignItems:"center",
-justifyContent:"center",
-  width:160,
-  height:160,
- borderColor: "#7092f1",
-  borderWidth: 2,
-  padding:3,
-  backgroundColor: "#1f073d",
-  borderRadius: 100,
-
-  // Outer shadow / glow
-  shadowColor: "#2864e7",
-  shadowOffset: {
-    width: 0,
-    height: 0
-  },
-  shadowOpacity: 1,
-  shadowRadius: 20,
-
-  // Android shadow
-  elevation: 15,
-}
-,
-  mic_text: {
-    fontSize: 16,
-    color: "#e7cfcf",
-    marginTop: 20,
-    fontWeight: 700
-  },
-
-  mic_sub: {
-    fontSize: 12,
-    color: "#aa9999",
-    marginTop: 10,
-    fontWeight: 700
-  },
-
-
-  user_area:{
-
-    marginTop:20,
-    marginLeft:30,
-    width:300,
-    height:70,
-    borderColor:"#131194",
-    backgroundColor:"#000000",
-    borderWidth:1,
-    borderRadius:10
-  },
-
-  user_head:{
-
-    flexDirection:"row",
-    alignItems:"center",
-    gap:5
-   
-
-  },
-
-  user_head_text:{
-
-    color:"#7ff016",
-    fontSize:10,
-    paddingBottom:5
-
-  },
-
-  user_head_sub_text:{
- 
-    color:"#7ff016",
-    fontSize:10,
-  
-
-  },
-
-  user_head_icon:{
-    color:"#8bd11b"
-
-
-  },
-
-  
-  hadis_area:{
-
-    marginTop:20,
-    marginLeft:30,
-    width:300,
-    height:100,
-    borderColor:"#131194",
-    backgroundColor:"#000000",
-    borderWidth:1,
-    borderRadius:10
-  },
-
-  hadis_head:{
-
-    flexDirection:"row",
-    alignItems:"center",
-    gap:5
-   
-
-  },
-
-  hadis_head_text:{
-
-    color:"#7ff016",
-    fontSize:10
-
-  },
-
-  hadis_head_icon:{
-    color:"#8bd11b"
-
-
-  },
-
-    hadis_head_sub_text:{
- 
-    color:"#7ff016",
-    fontSize:10,
-  
-
-  },
-
-
-
-
-
-
-    // --------- tablet ---------------
-
-       top_bar_tablet:{
-
-        flexDirection:"column",
-        alignItems:"center",
-        justifyContent:"center",
-        paddingTop:40,
-        paddingBottom:10
-
+    container: {
+        flex: 1,
+        backgroundColor: "#050807"
     },
 
-    top_title_tablet:{
-
-        fontSize:40,
-        color:"#ffffff",
-        fontWeight:700
-    },
-    top_sub_tablet:{
-       
-        
-        fontSize:18,
-        color:"#caafaf",
-        fontWeight:400
+    scroll_content: {
+        flexGrow: 1,
+        alignItems: "center",
+        paddingHorizontal: 20,
+        paddingTop: 35,
+        paddingBottom: 35
     },
 
-    mic_tablet: {
-  fontSize: 200,
-  width: 250,
-  height: 250,
-  textAlign: "center",
-  color: "#b4bbc9",
-  borderColor: "#0e2a79",
-  borderWidth: 3,
-  backgroundColor: "#1f073d",
-  borderRadius: 150,
-  shadowColor: "#0f5ba1",
-  shadowOffset: { width: 0, height: 1 },
-  shadowOpacity: 0.8,
-  shadowRadius: 8,
-  elevation: 8,
-},
+    scroll_content_tablet: {
+        paddingHorizontal: 45,
+        paddingTop: 45,
+        paddingBottom: 45
+    },
 
-mic_outer_tablet: {
-  marginTop: 25,
-  flexDirection: "column",
-  alignItems: "center",
-  justifyContent: "center",
-  width: 275,
-  height: 275,
-  borderColor: "#7092f1",
-  borderWidth: 3,
-  padding: 5,
-  backgroundColor: "#1f073d",
-  borderRadius: 150,
-  shadowColor: "#2864e7",
-  shadowOffset: { width: 0, height: 0 },
-  shadowOpacity: 1,
-  shadowRadius: 25,
-  elevation: 20,
-},
+    // ---------------- GREETING ----------------
 
-mic_text_tablet: {
-  fontSize: 22,
-  color: "#e7cfcf",
-  marginTop: 25,
-  fontWeight: 700
-},
+    greeting_container: {
+        width: "100%",
+        alignItems: "center",
+        marginBottom: isSmallScreen ? 30 : 38
+    },
 
-mic_sub_tablet: {
-  fontSize: 16,
-  color: "#aa9999",
-  marginTop: 12,
-  fontWeight: 700
-},
+    greeting_title: {
+        fontSize: isSmallScreen ? 27 : 33,
+        fontWeight: "800",
+        color: "#F2FFF9",
+        textAlign: "center",
+        letterSpacing: 0.4
+    },
 
-user_area_tablet: {
-  marginTop: 30,
-  marginLeft: 65,
-  width: 700,
-  height: 100,
-  borderColor: "#131194",
-  backgroundColor: "#000000",
-  borderWidth: 2,
-  borderRadius: 15
-},
+    greeting_subtitle: {
+        fontSize: isSmallScreen ? 15 : 17,
+        color: "#A5B9AE",
+        marginTop: 11,
+        textAlign: "center",
+        letterSpacing: 0.2
+    },
 
-user_head_tablet: {
-  flexDirection: "row",
-  alignItems: "center",
-  gap: 8
-},
+    greeting_line: {
+        width: 48,
+        height: 3,
+        borderRadius: 10,
+        backgroundColor: "#20C997",
+        marginTop: 19,
 
-user_head_text_tablet: {
-  color: "#7ff016",
-  fontSize: 14
-},
+        shadowColor: "#20C997",
+        shadowOffset: {
+            width: 0,
+            height: 0
+        },
+        shadowOpacity: 0.7,
+        shadowRadius: 9,
+        elevation: 5
+    },
 
-  user_head_sub_text_tablet:{
- 
-    color:"#7ff016",
-    fontSize:10,
-  
+    // ---------------- MICROPHONE ----------------
 
-  },
+    mic_section: {
+        width: "100%",
+        maxWidth: 500,
+        alignItems: "center",
+        justifyContent: "center",
+        marginTop: 5,
+        marginBottom: 35
+    },
 
-user_head_icon_tablet: {
-  color: "#8bd11b",
-  fontSize: 20
-},
+    mic_section_tablet: {
+        maxWidth: 600,
+        marginTop: 15,
+        marginBottom: 45
+    },
 
-hadis_area_tablet: {
-  marginTop: 30,
-  marginLeft: 65,
-  width: 700,
-  height: 160,
-  borderColor: "#131194",
-  backgroundColor: "#000000",
-  borderWidth: 2,
-  borderRadius: 15
-},
+    mic_animation_row: {
+        width: "100%",
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center"
+    },
 
-hadis_head_tablet: {
-  flexDirection: "row",
-  alignItems: "center",
-  gap: 8
-},
+    mic_pressable: {
+        width: isSmallScreen ? 170 : 205,
+        height: isSmallScreen ? 170 : 205,
+        alignItems: "center",
+        justifyContent: "center",
+        position: "relative",
+        zIndex: 2
+    },
 
-hadis_head_text_tablet: {
-  color: "#7ff016",
-  fontSize: 14
-},
+    mic_outer: {
+        width: isSmallScreen ? 140 : 165,
+        height: isSmallScreen ? 140 : 165,
+        borderRadius: 100,
+        alignItems: "center",
+        justifyContent: "center",
 
-hadis_head_icon_tablet: {
-  color: "#8bd11b",
-  fontSize: 20
-},
+        backgroundColor: "#10251C",
+        borderWidth: 1.5,
+        borderColor: "#20C997",
 
- hadis_head_sub_text_tablet:{
- 
-    color:"#7ff016",
-    fontSize:10,
-  
+        shadowColor: "#00D99A",
+        shadowOffset: {
+            width: 0,
+            height: 0
+        },
+        shadowOpacity: 0.55,
+        shadowRadius: 24,
+        elevation: 16
+    },
 
-  },
+    mic_outer_tablet: {
+        width: 185,
+        height: 185,
+        borderRadius: 100
+    },
 
+    mic_inner: {
+        width: "82%",
+        height: "82%",
+        borderRadius: 100,
+        backgroundColor: "#123A2B",
+        borderWidth: 1.5,
+        borderColor: "#39D6A1",
+        alignItems: "center",
+        justifyContent: "center"
+    },
 
-    
-})
+    mic_inner_listening: {
+        backgroundColor: "#17533D",
+        borderColor: "#7AFFC9"
+    },
 
+    mic_tip: {
+        position: "absolute",
+        bottom: 23,
+        width: 9,
+        height: 9,
+        borderRadius: 10,
+        backgroundColor: "#8CFFD0",
 
-export default styles
+        shadowColor: "#36FFB2",
+        shadowOffset: {
+            width: 0,
+            height: 0
+        },
+        shadowOpacity: 1,
+        shadowRadius: 12,
+        elevation: 8
+    },
+
+    mic_tip_listening: {
+        backgroundColor: "#FFFFFF"
+    },
+
+    mic_glow: {
+        position: "absolute",
+        width: "100%",
+        height: "100%",
+        borderRadius: 120,
+        backgroundColor: "#00D99A"
+    },
+
+    // ---------------- SOUND WAVES ----------------
+
+    wave_group: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 4,
+        flex: 1
+    },
+
+    wave_line: {
+        width: 4,
+        borderRadius: 10,
+        backgroundColor: "#20C997",
+
+        shadowColor: "#20C997",
+        shadowOffset: {
+            width: 0,
+            height: 0
+        },
+        shadowOpacity: 0.8,
+        shadowRadius: 7,
+        elevation: 5
+    },
+
+    wave_small: {
+        height: 17
+    },
+
+    wave_medium: {
+        height: 35
+    },
+
+    wave_large: {
+        height: 57
+    },
+
+    // ---------------- STATUS ----------------
+
+    status_text: {
+        fontSize: 17,
+        fontWeight: "700",
+        marginTop: 25,
+        textAlign: "center",
+        letterSpacing: 0.4
+    },
+
+    mic_sub_text: {
+        fontSize: 12,
+        color: "#81978B",
+        marginTop: 9,
+        textAlign: "center"
+    },
+
+    // ---------------- LANGUAGE ----------------
+
+    language_container: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 12,
+        marginTop: 23
+    },
+
+    language_button: {
+        minWidth: 88,
+        paddingVertical: 9,
+        paddingHorizontal: 18,
+        borderRadius: 25,
+        backgroundColor: "#101713",
+        borderWidth: 1,
+        borderColor: "#263C30",
+        alignItems: "center",
+        justifyContent: "center"
+    },
+
+    language_active: {
+        backgroundColor: "#123C2C",
+        borderColor: "#20C997",
+
+        shadowColor: "#20C997",
+        shadowOffset: {
+            width: 0,
+            height: 0
+        },
+        shadowOpacity: 0.3,
+        shadowRadius: 8,
+        elevation: 4
+    },
+
+    language_text: {
+        fontSize: 13,
+        color: "#91A79A",
+        fontWeight: "600"
+    },
+
+    language_text_active: {
+        color: "#71F0BB"
+    },
+
+    // ---------------- CONVERSATION ----------------
+
+    response_container: {
+        width: "100%",
+        maxWidth: 650,
+        gap: 17,
+        marginTop: 10
+    },
+
+    response_container_tablet: {
+        maxWidth: 850,
+        gap: 20,
+        marginTop: 20
+    },
+
+    message_card: {
+        width: "100%",
+        backgroundColor: "#101B16",
+        borderRadius: 20,
+        borderWidth: 1,
+        borderColor: "#254C38",
+        padding: isSmallScreen ? 16 : 20,
+
+        shadowColor: "#20C997",
+        shadowOffset: {
+            width: 0,
+            height: 8
+        },
+        shadowOpacity: 0.12,
+        shadowRadius: 18,
+        elevation: 8
+    },
+
+    message_heading: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        marginBottom: 14
+    },
+
+    user_icon_box: {
+        width: 36,
+        height: 36,
+        borderRadius: 11,
+        backgroundColor: "#123628",
+        alignItems: "center",
+        justifyContent: "center"
+    },
+
+    hadis_icon_box: {
+        width: 36,
+        height: 36,
+        borderRadius: 11,
+        backgroundColor: "#102D27",
+        alignItems: "center",
+        justifyContent: "center"
+    },
+
+    message_title: {
+        color: "#E9FFF4",
+        fontSize: 14,
+        fontWeight: "700",
+        flex: 1
+    },
+
+    live_dot: {
+        width: 7,
+        height: 7,
+        borderRadius: 10,
+        backgroundColor: "#20C997"
+    },
+
+    message_text: {
+        color: "#C4D5CA",
+        fontSize: 14,
+        lineHeight: 25,
+        textAlign: "left"
+    },
+
+    // ---------------- FOOTER ----------------
+
+    footer_text: {
+        color: "#50665A",
+        fontSize: 9,
+        fontWeight: "700",
+        letterSpacing: 2,
+        marginTop: 30,
+        textAlign: "center"
+    }
+
+});

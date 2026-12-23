@@ -3,523 +3,555 @@ import { StyleSheet } from "react-native";
 
 const styles = StyleSheet.create({
 
-    // ---------------- COMMON ----------------
-
     container: {
         flex: 1,
-        backgroundColor: "#0d0d44",
-        paddingHorizontal: 16
+        backgroundColor: "#080D0A"
     },
 
+    pageScroll: {
+        flex: 1
+    },
 
-    // ---------------- MOBILE ----------------
+    pageContent: {
+        paddingHorizontal: 16,
+        paddingTop: 20,
+        paddingBottom: 35,
+        width: "100%",
+        maxWidth: 1100,
+        alignSelf: "center"
+    },
 
-    header: {
+    pageHeader: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        paddingTop: 25,
-        paddingBottom: 20
+        marginBottom: 23
     },
 
-    header_title: {
+    pageHeaderTablet: {
+        paddingHorizontal: 10,
+        marginBottom: 30
+    },
+
+    pageTitle: {
+        color: "#F1FFF5",
         fontSize: 25,
-        fontWeight: "700",
-        color: "#FFFFFF"
+        fontWeight: "800"
     },
 
-    header_sub: {
-        fontSize: 12,
-        color: "#B9B9D5",
+    pageTitleTablet: {
+        fontSize: 34
+    },
+
+    pageSubtitle: {
+        color: "#91A99A",
+        fontSize: 13,
         marginTop: 5
     },
 
-    header_icon: {
-        width: 48,
-        height: 48,
+    headerIcon: {
+        width: 49,
+        height: 49,
         borderRadius: 15,
-        backgroundColor: "#25255c",
-        alignItems: "center",
-        justifyContent: "center"
-    },
-
-
-    // ADD BUTTON
-
-    add_container: {
-        marginBottom: 22
-    },
-
-    add_button: {
-        flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 10,
-        backgroundColor: "#5555CC",
-        paddingVertical: 15,
-        borderRadius: 12,
-        elevation: 4
-    },
-
-    add_button_text: {
-        color: "#FFFFFF",
-        fontSize: 15,
-        fontWeight: "700"
-    },
-
-
-    // SECTION HEADER
-
-    section_header: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 10,
-        marginBottom: 15
-    },
-
-    section_title: {
-        color: "#FFFFFF",
-        fontSize: 17,
-        fontWeight: "700"
-    },
-
-    count_badge: {
-        backgroundColor: "#303078",
-        minWidth: 27,
-        height: 27,
-        borderRadius: 20,
-        alignItems: "center",
-        justifyContent: "center",
-        paddingHorizontal: 7
-    },
-
-    count_text: {
-        color: "#FFFFFF",
-        fontSize: 12,
-        fontWeight: "700"
-    },
-
-
-    // MEMBER LIST
-
-    member_list: {
-        paddingBottom: 30,
-        gap: 12
-    },
-
-    member_card: {
-        backgroundColor: "#191957",
+        backgroundColor: "#153322",
         borderWidth: 1,
-        borderColor: "#303078",
-        borderRadius: 14,
-        padding: 15,
+        borderColor: "#286B43"
+    },
+
+    headerIconTablet: {
+        width: 62,
+        height: 62,
+        borderRadius: 18
+    },
+
+    addButton: {
+        minHeight: 55,
         flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between"
-    },
-
-    member_info: {
-        flexDirection: "row",
-        alignItems: "center",
-        flex: 1,
-        gap: 12
-    },
-
-    member_avatar: {
-        width: 48,
-        height: 48,
-        borderRadius: 25,
-        backgroundColor: "#303078",
-        alignItems: "center",
-        justifyContent: "center"
-    },
-
-    member_details: {
-        flex: 1,
-        gap: 5
-    },
-
-    member_name: {
-        color: "#FFFFFF",
-        fontSize: 16,
-        fontWeight: "700"
-    },
-
-    member_relation: {
-        color: "#AEB7E8",
-        fontSize: 12
-    },
-
-    member_actions: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 8
-    },
-
-    action_button: {
-        width: 38,
-        height: 38,
-        borderRadius: 10,
-        backgroundColor: "#25255c",
-        alignItems: "center",
-        justifyContent: "center"
-    },
-
-
-    // EMPTY / LOADING
-
-    center_area: {
-        flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        paddingHorizontal: 20,
-        gap: 12
+        gap: 12,
+        paddingHorizontal: 16,
+        borderRadius: 15,
+        backgroundColor: "#43E68B",
+        marginBottom: 28
     },
 
-    status_text: {
-        color: "#B9B9D5",
-        fontSize: 13,
+    addButtonText: {
+        color: "#06130B",
+        fontSize: 15,
+        fontWeight: "800",
+        flex: 1,
         textAlign: "center"
     },
 
-    empty_title: {
-        color: "#FFFFFF",
-        fontSize: 18,
-        fontWeight: "700"
-    },
-
-    retry_button: {
-        backgroundColor: "#5555CC",
-        paddingHorizontal: 22,
-        paddingVertical: 10,
-        borderRadius: 10,
-        marginTop: 8
-    },
-
-    retry_text: {
-        color: "#FFFFFF",
-        fontWeight: "700"
-    },
-
-
-    // MODAL
-
-    modal_overlay: {
-        flex: 1,
-        backgroundColor: "rgba(0,0,0,0.75)",
-        justifyContent: "center",
-        alignItems: "center",
-        padding: 18
-    },
-
-    modal_box: {
-        width: "100%",
-        maxWidth: 450,
-        backgroundColor: "#191957",
-        borderRadius: 18,
-        padding: 20,
-        borderWidth: 1,
-        borderColor: "#44449A"
-    },
-
-    modal_header: {
+    sectionHeader: {
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        marginBottom: 22
+        marginBottom: 14
     },
 
-    modal_title: {
-        color: "#FFFFFF",
+    sectionTitle: {
+        color: "#F1FFF5",
         fontSize: 19,
-        fontWeight: "700"
+        fontWeight: "800"
     },
 
-    input_label: {
-        color: "#D6D8F5",
-        fontSize: 13,
-        fontWeight: "600",
-        marginBottom: 9,
-        marginTop: 12
+    sectionSubtitle: {
+        color: "#82988A",
+        fontSize: 11,
+        marginTop: 4
     },
 
-    text_input: {
-        height: 50,
-        backgroundColor: "#101044",
-        borderRadius: 10,
+    countBadge: {
+        minWidth: 35,
+        height: 35,
+        paddingHorizontal: 9,
+        borderRadius: 11,
+        backgroundColor: "#153322",
         borderWidth: 1,
-        borderColor: "#44449A",
-        paddingHorizontal: 14,
-        color: "#FFFFFF",
-        fontSize: 14
-    },
-
-    relationship_input: {
-        height: 50,
-        backgroundColor: "#101044",
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: "#44449A",
-        paddingHorizontal: 14,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between"
-    },
-
-    selected_relation: {
-        color: "#FFFFFF",
-        fontSize: 14
-    },
-
-    placeholder_relation: {
-        color: "#8888A8",
-        fontSize: 14
-    },
-
-    modal_actions: {
-        flexDirection: "row",
-        gap: 12,
-        marginTop: 25
-    },
-
-    cancel_button: {
-        flex: 1,
-        height: 48,
-        backgroundColor: "#303078",
-        borderRadius: 10,
+        borderColor: "#286B43",
         alignItems: "center",
         justifyContent: "center"
     },
 
-    cancel_text: {
-        color: "#FFFFFF",
+    countText: {
+        color: "#43E68B",
         fontSize: 14,
+        fontWeight: "800"
+    },
+
+    searchRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 9,
+        marginBottom: 18
+    },
+
+    searchBox: {
+        flex: 1,
+        minHeight: 49,
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: 13,
+        borderRadius: 14,
+        backgroundColor: "#101A13",
+        borderWidth: 1,
+        borderColor: "#254B33"
+    },
+
+    searchInput: {
+        flex: 1,
+        minWidth: 0,
+        color: "#F1FFF5",
+        fontSize: 13,
+        marginLeft: 9,
+        paddingVertical: 9
+    },
+
+    searchButton: {
+        width: 49,
+        height: 49,
+        borderRadius: 14,
+        backgroundColor: "#43E68B",
+        alignItems: "center",
+        justifyContent: "center"
+    },
+
+    clearSearchButton: {
+        alignSelf: "flex-start",
+        marginTop: -8,
+        marginBottom: 15,
+        paddingVertical: 5
+    },
+
+    clearSearchText: {
+        color: "#43E68B",
+        fontSize: 12,
         fontWeight: "600"
     },
 
-    save_button: {
-        flex: 1,
-        height: 48,
-        backgroundColor: "#5555CC",
-        borderRadius: 10,
-        alignItems: "center",
-        justifyContent: "center"
+    memberList: {
+        gap: 12
     },
 
-    save_text: {
-        color: "#FFFFFF",
-        fontSize: 14,
-        fontWeight: "700"
-    },
-
-
-    // RELATIONSHIP OPTIONS
-
-    relation_list_box: {
-        width: "100%",
-        maxWidth: 450,
-        maxHeight: "75%",
-        backgroundColor: "#191957",
-        borderRadius: 18,
-        padding: 18
-    },
-
-    relation_option: {
-        minHeight: 49,
-        paddingHorizontal: 12,
+    memberCard: {
+        minHeight: 82,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        borderBottomWidth: 1,
-        borderBottomColor: "#303078"
+        padding: 12,
+        borderRadius: 16,
+        backgroundColor: "#101A13",
+        borderWidth: 1,
+        borderColor: "#203F2B"
     },
 
-    relation_option_selected: {
-        backgroundColor: "#25255c",
-        borderRadius: 8
+    memberCardTablet: {
+        minHeight: 98,
+        padding: 17,
+        borderRadius: 18
     },
 
-    relation_option_text: {
-        color: "#FFFFFF",
+    memberInfo: {
+        flex: 1,
+        flexDirection: "row",
+        alignItems: "center",
+        minWidth: 0,
+        gap: 11
+    },
+
+    avatar: {
+        width: 46,
+        height: 46,
+        borderRadius: 15,
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: "#153322",
+        borderWidth: 1,
+        borderColor: "#286B43"
+    },
+
+    avatarTablet: {
+        width: 57,
+        height: 57,
+        borderRadius: 17
+    },
+
+    memberDetails: {
+        flex: 1,
+        minWidth: 0
+    },
+
+    memberName: {
+        color: "#F1FFF5",
+        fontSize: 14,
+        fontWeight: "800"
+    },
+
+    memberRelation: {
+        color: "#43E68B",
+        fontSize: 11,
+        fontWeight: "600",
+        marginTop: 4
+    },
+
+    memberPhone: {
+        color: "#91A99A",
+        fontSize: 11,
+        marginTop: 5
+    },
+
+    memberActions: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 7,
+        marginLeft: 8
+    },
+
+    actionButton: {
+        width: 38,
+        height: 38,
+        borderRadius: 12,
+        backgroundColor: "#153322",
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1,
+        borderColor: "#286B43"
+    },
+
+    deleteAction: {
+        backgroundColor: "#301A20",
+        borderColor: "#5C2934"
+    },
+
+    stateBox: {
+        minHeight: 210,
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 25,
+        gap: 12
+    },
+
+    stateText: {
+        color: "#91A99A",
+        fontSize: 13,
+        textAlign: "center",
+        lineHeight: 20
+    },
+
+    emptyTitle: {
+        color: "#F1FFF5",
+        fontSize: 17,
+        fontWeight: "800",
+        textAlign: "center"
+    },
+
+    retryButton: {
+        paddingHorizontal: 18,
+        paddingVertical: 10,
+        borderRadius: 11,
+        backgroundColor: "#43E68B"
+    },
+
+    retryText: {
+        color: "#07150C",
+        fontSize: 13,
+        fontWeight: "800"
+    },
+
+    /* MODAL */
+
+    modalOverlay: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        backgroundColor: "rgba(0,0,0,0.78)",
+        paddingHorizontal: 12,
+        paddingVertical: 10
+    },
+
+    modalBackdrop: {
+        ...StyleSheet.absoluteFillObject
+    },
+
+    modalCard: {
+        width: "100%",
+        maxWidth: 560,
+        maxHeight: "95%",
+        flexShrink: 1,
+        backgroundColor: "#0D1711",
+        borderRadius: 22,
+        borderWidth: 1,
+        borderColor: "#28583A",
+        paddingHorizontal: 17,
+        paddingTop: 11,
+        paddingBottom: 12,
+        overflow: "hidden",
+        elevation: 20
+    },
+
+    modalCardTablet: {
+        maxWidth: 680,
+        maxHeight: "90%",
+        paddingHorizontal: 25,
+        borderRadius: 25
+    },
+
+    modalHandle: {
+        width: 42,
+        height: 4,
+        borderRadius: 5,
+        backgroundColor: "#456451",
+        alignSelf: "center",
+        marginBottom: 12
+    },
+
+    modalHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        marginBottom: 12
+    },
+
+    modalTitle: {
+        color: "#F1FFF5",
+        fontSize: 19,
+        fontWeight: "800"
+    },
+
+    modalSubtitle: {
+        color: "#82988A",
+        fontSize: 11,
+        marginTop: 4
+    },
+
+    closeButton: {
+        width: 37,
+        height: 37,
+        borderRadius: 12,
+        backgroundColor: "#1A2A20",
+        borderWidth: 1,
+        borderColor: "#345640",
+        alignItems: "center",
+        justifyContent: "center",
+        marginLeft: 12
+    },
+
+    formScroll: {
+        flexShrink: 1,
+        minHeight: 0
+    },
+
+    formContent: {
+        paddingBottom: 25,
+        paddingTop: 3
+    },
+
+    field: {
+        marginBottom: 14
+    },
+
+    inputLabel: {
+        color: "#DCEBE1",
+        fontSize: 12,
+        fontWeight: "700",
+        marginBottom: 7
+    },
+
+    textInput: {
+        width: "100%",
+        minHeight: 49,
+        paddingHorizontal: 13,
+        paddingVertical: 11,
+        borderRadius: 12,
+        backgroundColor: "#111F16",
+        borderWidth: 1,
+        borderColor: "#2A4B35",
+        color: "#F1FFF5",
         fontSize: 14
     },
 
+    multilineInput: {
+        minHeight: 100,
+        textAlignVertical: "top",
+        paddingTop: 12
+    },
 
-    // ---------------- TABLET ----------------
+    hintText: {
+        color: "#82988A",
+        fontSize: 10,
+        lineHeight: 15,
+        marginTop: 5
+    },
 
-    header_tablet: {
+    relationshipInput: {
+        minHeight: 49,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        paddingTop: 40,
-        paddingBottom: 30,
-        paddingHorizontal: 20
+        paddingHorizontal: 13,
+        borderRadius: 12,
+        backgroundColor: "#111F16",
+        borderWidth: 1,
+        borderColor: "#2A4B35"
     },
 
-    header_title_tablet: {
-        fontSize: 38,
-        fontWeight: "700",
-        color: "#FFFFFF"
+    selectedRelation: {
+        color: "#F1FFF5",
+        fontSize: 14
     },
 
-    header_sub_tablet: {
-        fontSize: 17,
-        color: "#B9B9D5",
-        marginTop: 8
+    placeholderRelation: {
+        color: "#718579",
+        fontSize: 14
     },
 
-    header_icon_tablet: {
-        width: 70,
-        height: 70,
-        borderRadius: 20,
-        backgroundColor: "#25255c",
+    modalActions: {
+        flexDirection: "row",
+        gap: 10,
+        paddingTop: 12,
+        borderTopWidth: 1,
+        borderTopColor: "#203F2B"
+    },
+
+    cancelButton: {
+        flex: 1,
+        minHeight: 48,
+        borderRadius: 13,
         alignItems: "center",
-        justifyContent: "center"
+        justifyContent: "center",
+        backgroundColor: "#18251C",
+        borderWidth: 1,
+        borderColor: "#345640"
     },
 
+    cancelText: {
+        color: "#C4D6CA",
+        fontSize: 13,
+        fontWeight: "700"
+    },
 
-    // TABLET ADD BUTTON
-
-    add_button_tablet: {
+    saveButton: {
+        flex: 1.4,
+        minHeight: 48,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "center",
-        gap: 12,
-        backgroundColor: "#5555CC",
-        paddingVertical: 20,
-        borderRadius: 14,
-        elevation: 5
+        gap: 7,
+        borderRadius: 13,
+        backgroundColor: "#43E68B"
     },
 
-    add_button_text_tablet: {
-        color: "#FFFFFF",
-        fontSize: 20,
-        fontWeight: "700"
+    saveText: {
+        color: "#06130B",
+        fontSize: 13,
+        fontWeight: "800"
     },
 
+    /* RELATIONSHIP MODAL */
 
-    // TABLET SECTION
-
-    section_title_tablet: {
-        color: "#FFFFFF",
-        fontSize: 24,
-        fontWeight: "700"
-    },
-
-
-    // TABLET MEMBER LIST
-
-    member_list_tablet: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        justifyContent: "space-between",
-        gap: 16,
-        paddingBottom: 35
-    },
-
-    member_card_tablet: {
-        width: "48%",
-        minHeight: 105,
-        backgroundColor: "#191957",
-        borderWidth: 1,
-        borderColor: "#303078",
-        borderRadius: 16,
+    relationOverlay: {
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
         padding: 18,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between"
+        backgroundColor: "rgba(0,0,0,0.78)"
     },
 
-    member_avatar_tablet: {
-        width: 65,
-        height: 65,
-        borderRadius: 35,
-        backgroundColor: "#303078",
-        alignItems: "center",
-        justifyContent: "center"
-    },
-
-    member_name_tablet: {
-        color: "#FFFFFF",
-        fontSize: 20,
-        fontWeight: "700"
-    },
-
-    member_relation_tablet: {
-        color: "#AEB7E8",
-        fontSize: 15
-    },
-
-    action_button_tablet: {
-        width: 45,
-        height: 45,
-        borderRadius: 12,
-        backgroundColor: "#25255c",
-        alignItems: "center",
-        justifyContent: "center"
-    },
-
-
-    // TABLET EMPTY
-
-    empty_title_tablet: {
-        color: "#FFFFFF",
-        fontSize: 25,
-        fontWeight: "700"
-    },
-
-
-    // TABLET MODAL
-
-    modal_box_tablet: {
-        width: "75%",
-        maxWidth: 650,
-        backgroundColor: "#191957",
-        borderRadius: 22,
-        padding: 30,
-        borderWidth: 1,
-        borderColor: "#44449A"
-    },
-
-    modal_title_tablet: {
-        color: "#FFFFFF",
-        fontSize: 27,
-        fontWeight: "700"
-    },
-
-    text_input_tablet: {
-        height: 60,
-        backgroundColor: "#101044",
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#44449A",
-        paddingHorizontal: 18,
-        color: "#FFFFFF",
-        fontSize: 18
-    },
-
-    relationship_input_tablet: {
-        height: 60,
-        backgroundColor: "#101044",
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: "#44449A",
-        paddingHorizontal: 18,
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between"
-    },
-
-    relation_list_box_tablet: {
-        width: "65%",
-        maxWidth: 650,
+    relationCard: {
+        width: "100%",
+        maxWidth: 480,
         maxHeight: "80%",
-        backgroundColor: "#191957",
-        borderRadius: 22,
-        padding: 25
+        backgroundColor: "#0D1711",
+        borderRadius: 21,
+        borderWidth: 1,
+        borderColor: "#28583A",
+        padding: 17,
+        overflow: "hidden"
+    },
+
+    relationCardTablet: {
+        maxWidth: 560,
+        maxHeight: "82%",
+        padding: 23
+    },
+
+    relationshipScroll: {
+        flexShrink: 1
+    },
+
+    relationOption: {
+        minHeight: 47,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingHorizontal: 13,
+        marginBottom: 6,
+        borderRadius: 12,
+        backgroundColor: "#111F16",
+        borderWidth: 1,
+        borderColor: "#203F2B"
+    },
+
+    relationOptionSelected: {
+        backgroundColor: "#173725",
+        borderColor: "#43E68B"
+    },
+
+    relationOptionText: {
+        color: "#DCEBE1",
+        fontSize: 13,
+        fontWeight: "600"
+    },
+
+    relationOptionTextSelected: {
+        color: "#43E68B",
+        fontWeight: "800"
     }
 
 });
-
 
 export default styles;

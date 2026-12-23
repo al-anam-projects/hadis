@@ -1,5 +1,5 @@
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 
 import {
     View,
@@ -8,13 +8,16 @@ import {
     ScrollView,
     Linking,
     Alert,
-    Platform
+    Platform,
+    PermissionsAndroid,
+    ActivityIndicator,
+    Animated
 } from "react-native";
 
 import * as Speech from "expo-speech";
+import * as IntentLauncher from "expo-intent-launcher";
 
 import { sendChatMessage } from "../../services/ai_chat";
-
 import { useResponsive } from "../../utils/responive";
 import styles from "../../styles/Home";
 
@@ -27,8 +30,6 @@ import {
 
 export default function Home() {
 
-    // ---------------- STATES ----------------
-
     const [transcript, setTranscript] = useState("");
     const [response, setResponse] = useState("");
 
@@ -36,145 +37,326 @@ export default function Home() {
     const [isStarting, setIsStarting] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
 
-    // Default language: Tamil
     const [language, setLanguage] = useState("ta-IN");
 
-    // Stores latest recognized speech
     const transcriptRef = useRef("");
 
-    // ---------------- API FUNCTION ----------------
+    const { isTablet } = useResponsive();
 
+    // ---------------- ANIMATIONS ----------------
 
+    const pulseAnim = useRef(new Animated.Value(1)).current;
+    const leftWaveAnim = useRef(new Animated.Value(0)).current;
+    const rightWaveAnim = useRef(new Animated.Value(0)).current;
+    const glowAnim = useRef(new Animated.Value(0)).current;
 
-const handleChat = async (message) => {
+    useEffect(() => {
 
-    if (!message.trim()) return;
+        const pulse = Animated.loop(
+            Animated.sequence([
+                Animated.timing(pulseAnim, {
+                    toValue: 1.06,
+                    duration: 1200,
+                    useNativeDriver: true
+                }),
+                Animated.timing(pulseAnim, {
+                    toValue: 1,
+                    duration: 1200,
+                    useNativeDriver: true
+                })
+            ])
+        );
 
-    console.log("Message sent to Hadis:", message);
+        const leftWave = Animated.loop(
+            Animated.sequence([
+                Animated.timing(leftWaveAnim, {
+                    toValue: 1,
+                    duration: 700,
+                    useNativeDriver: true
+                }),
+                Animated.timing(leftWaveAnim, {
+                    toValue: 0,
+                    duration: 700,
+                    useNativeDriver: true
+                })
+            ])
+        );
 
-    try {
+        const rightWave = Animated.loop(
+            Animated.sequence([
+                Animated.timing(rightWaveAnim, {
+                    toValue: 1,
+                    duration: 700,
+                    useNativeDriver: true
+                }),
+                Animated.timing(rightWaveAnim, {
+                    toValue: 0,
+                    duration: 700,
+                    useNativeDriver: true
+                })
+            ])
+        );
 
-        setIsLoading(true);
-        setResponse("");
+        const glow = Animated.loop(
+            Animated.sequence([
+                Animated.timing(glowAnim, {
+                    toValue: 1,
+                    duration: 1400,
+                    useNativeDriver: true
+                }),
+                Animated.timing(glowAnim, {
+                    toValue: 0,
+                    duration: 1400,
+                    useNativeDriver: true
+                })
+            ])
+        );
 
-        // STEP 1: SEND MESSAGE TO BACKEND
-        const result = await sendChatMessage(message);
+        pulse.start();
+        leftWave.start();
+        rightWave.start();
+        glow.start();
 
-        console.log("Hadis API response:", result);
+        return () => {
+            pulse.stop();
+            leftWave.stop();
+            rightWave.stop();
+            glow.stop();
+        };
 
-        // STEP 2: EXTRACT RESPONSE
-        const hadisResponse = result.response || "";
-        const intent = result.intent;
-        const memberName = result.memberName;
-        const phoneNumber = result.phoneNumber;
+    }, []);
 
-        // STEP 3: PREPARE DISPLAY MESSAGE
-        let displayMessage = hadisResponse;
+    const micAnimatedStyle = {
+        transform: [{ scale: pulseAnim }]
+    };
 
-        if (intent === "CALL") {
-
-            if (phoneNumber) {
-
-                displayMessage +=
-                    `\n\nFamily Member: ${memberName || "Unknown"}` +
-                    `\nPhone Number: ${phoneNumber}`;
-
-            } else {
-
-                displayMessage +=
-                    `\n\nNo phone number found for ${memberName || "this family member"}.`;
+    const leftWaveStyle = {
+        opacity: leftWaveAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0.3, 1]
+        }),
+        transform: [
+            {
+                translateX: leftWaveAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0, -10]
+                })
+            },
+            {
+                scaleY: leftWaveAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.65, 1.2]
+                })
             }
+        ]
+    };
+
+    const rightWaveStyle = {
+        opacity: rightWaveAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0.3, 1]
+        }),
+        transform: [
+            {
+                translateX: rightWaveAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0, 10]
+                })
+            },
+            {
+                scaleY: rightWaveAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.65, 1.2]
+                })
+            }
+        ]
+    };
+
+    const glowStyle = {
+        opacity: glowAnim.interpolate({
+            inputRange: [0, 1],
+            outputRange: [0.12, 0.4]
+        })
+    };
+
+    // ---------------- PHONE CALL ----------------
+
+    const makePhoneCall = async (phoneNumber) => {
+
+        if (!phoneNumber) {
+            Alert.alert(
+                "Phone Number Missing",
+                "This family member does not have a saved phone number."
+            );
+            return;
         }
 
-        // DISPLAY COMPLETE RESPONSE
-        setResponse(displayMessage);
+        if (Platform.OS === "web") {
+            Alert.alert(
+                "Phone Call",
+                "Direct phone calling is available in the Android app."
+            );
+            return;
+        }
 
-        // STEP 4: SPEAK ONLY THE AI RESPONSE
-        const isTamil = /[\u0B80-\u0BFF]/.test(hadisResponse);
+        if (Platform.OS === "android") {
 
-        Speech.stop();
+            try {
 
-        if (hadisResponse) {
+                const permission = await PermissionsAndroid.request(
+                    PermissionsAndroid.PERMISSIONS.CALL_PHONE,
+                    {
+                        title: "Phone Call Permission",
+                        message: "Hadis needs permission to make phone calls.",
+                        buttonPositive: "Allow",
+                        buttonNegative: "Cancel"
+                    }
+                );
 
-            Speech.speak(hadisResponse, {
-                language: isTamil ? "ta-IN" : "en-IN",
-                rate: 1.5
-            });
+                if (permission !== PermissionsAndroid.RESULTS.GRANTED) {
+                    Alert.alert(
+                        "Permission Required",
+                        "Please allow phone-call permission to make direct calls."
+                    );
+                    return;
+                }
+
+                await IntentLauncher.startActivityAsync(
+                    "android.intent.action.CALL",
+                    {
+                        data: `tel:${phoneNumber}`
+                    }
+                );
+
+            } catch (error) {
+
+                console.log("Direct call error:", error);
+
+                Alert.alert(
+                    "Unable to Call",
+                    "Could not start the phone call. Please try again."
+                );
+
+            }
+
+            return;
+        }
+
+        try {
+
+            await Linking.openURL(`tel:${phoneNumber}`);
+
+        } catch (error) {
+
+            console.log("Phone call error:", error);
+
+            Alert.alert(
+                "Unable to Call",
+                "Phone calling is not available."
+            );
 
         }
 
-        // STEP 5: HANDLE CALL INTENT
-        if (intent === "CALL") {
+    };
 
-            if (!phoneNumber) {
+    // ---------------- GEMINI CHAT ----------------
 
-                Alert.alert(
-                    "Family Member Not Found",
-                    `No phone number found for ${memberName || "this family member"}.`
-                );
+    const handleChat = async (message) => {
 
-                return;
-            }
+        if (!message.trim()) return;
 
-            if (Platform.OS === "web") {
+        try {
 
-                console.log("Family member:", memberName);
-                console.log("Phone number:", phoneNumber);
+            setIsLoading(true);
+            setResponse("");
 
-                Alert.alert(
-                    "Family Member Found",
-                    `${memberName}\n${phoneNumber}`
-                );
+            const result = await sendChatMessage(message);
 
-            } else {
+            console.log("Hadis API response:", result);
 
-                const dialUrl = `tel:${phoneNumber}`;
+            const hadisResponse = result.response || "";
+            const intent = result.intent;
+            const memberName = result.memberName;
+            const phoneNumber = result.phoneNumber;
 
-                const supported =
-                    await Linking.canOpenURL(dialUrl);
+            let displayMessage = hadisResponse;
 
-                if (supported) {
+            if (intent === "CALL") {
 
-                    await Linking.openURL(dialUrl);
+                if (phoneNumber) {
+
+                    displayMessage +=
+                        `\n\nFamily Member: ${memberName || "Unknown"}` +
+                        `\nPhone Number: ${phoneNumber}`;
 
                 } else {
 
-                    Alert.alert(
-                        "Unable to Call",
-                        "Phone dialer is not available."
-                    );
+                    displayMessage +=
+                        `\n\nNo phone number found for ${memberName || "this family member"}.`;
 
                 }
+
             }
+
+            setResponse(displayMessage);
+
+            const isTamil = /[\u0B80-\u0BFF]/.test(hadisResponse);
+
+            Speech.stop();
+
+            if (hadisResponse) {
+
+                Speech.speak(hadisResponse, {
+                    language: isTamil ? "ta-IN" : "en-IN",
+                    rate: 1.5
+                });
+
+            }
+
+            if (intent === "CALL") {
+
+                if (!phoneNumber) {
+
+                    Alert.alert(
+                        "Family Member Not Found",
+                        `No phone number found for ${memberName || "this family member"}.`
+                    );
+
+                    return;
+                }
+
+                await makePhoneCall(phoneNumber);
+
+            }
+
+        } catch (error) {
+
+            console.log(
+                "Hadis API Error:",
+                error.response?.data || error.message
+            );
+
+            const errorMessage =
+                "Sorry, I couldn't connect. Please try again.";
+
+            setResponse(errorMessage);
+
+            Speech.stop();
+
+            Speech.speak(errorMessage, {
+                language: "en-IN",
+                rate: 1.5
+            });
+
+        } finally {
+
+            setIsLoading(false);
+
         }
 
-    } catch (error) {
+    };
 
-        console.log(
-            "Hadis API Error:",
-            error.response?.data || error.message
-        );
-
-        const errorMessage =
-            "Sorry, I couldn't connect. Please try again.";
-
-        setResponse(errorMessage);
-
-        Speech.stop();
-
-        Speech.speak(errorMessage, {
-            language: "en-IN",
-            rate: 1.5
-        });
-
-    } finally {
-
-        setIsLoading(false);
-
-    }
-};
-
-    // ---------------- SPEECH RESULT ----------------
+    // ---------------- SPEECH EVENTS ----------------
 
     useSpeechRecognitionEvent("result", (event) => {
 
@@ -183,28 +365,20 @@ const handleChat = async (message) => {
         if (result?.transcript) {
 
             transcriptRef.current = result.transcript;
-
             setTranscript(result.transcript);
 
         }
+
     });
 
-    // ---------------- SPEECH START ----------------
-
     useSpeechRecognitionEvent("start", () => {
-
-        console.log("Listening started");
 
         setIsListening(true);
         setIsStarting(false);
 
     });
 
-    // ---------------- SPEECH END ----------------
-
     useSpeechRecognitionEvent("end", () => {
-
-        console.log("Listening ended");
 
         setIsListening(false);
         setIsStarting(false);
@@ -212,14 +386,10 @@ const handleChat = async (message) => {
         const finalMessage = transcriptRef.current.trim();
 
         if (finalMessage) {
-
             handleChat(finalMessage);
-
         }
 
     });
-
-    // ---------------- SPEECH ERROR ----------------
 
     useSpeechRecognitionEvent("error", (event) => {
 
@@ -247,30 +417,25 @@ const handleChat = async (message) => {
 
             if (!permission.granted) {
 
-                alert("Microphone permission denied");
+                Alert.alert(
+                    "Microphone Permission",
+                    "Please allow microphone permission to use Hadis."
+                );
 
                 setIsStarting(false);
-
                 return;
-
             }
 
             setTranscript("");
             setResponse("");
-
             transcriptRef.current = "";
 
             Speech.stop();
 
             ExpoSpeechRecognitionModule.start({
-
-                // Selected language
                 lang: language,
-
                 interimResults: true,
-
                 continuous: false
-
             });
 
         } catch (error) {
@@ -289,297 +454,291 @@ const handleChat = async (message) => {
     const stopListening = () => {
 
         if (isListening) {
-
             ExpoSpeechRecognitionModule.stop();
-
         }
 
     };
-
-    // ---------------- MIC BUTTON ----------------
 
     const handleMicPress = () => {
 
         if (isListening) {
-
             stopListening();
-
         } else {
-
             startListening();
-
         }
 
     };
 
-    // ---------------- RESPONSIVE ----------------
+    // ---------------- STATUS ----------------
 
-    const {
-        width,
-        height,
-        isLandscape,
-        isSmallPhone,
-        isMediumPhone,
-        isLargePhone,
-        isPhone,
-        isTablet,
-        isDesktopOrLargeTablet,
-    } = useResponsive();
+    const statusText = isStarting
+        ? "Preparing microphone..."
+        : isListening
+        ? "Listening to you..."
+        : isLoading
+        ? "Hadis is thinking..."
+        : "Tap the microphone to speak";
+
+    const statusColor = isListening
+        ? "#32D6A0"
+        : isLoading
+        ? "#55B8E8"
+        : "#32D6A0";
 
     // ---------------- UI ----------------
 
     return (
 
-        <View style={{
-            backgroundColor: "#0d0d44",
-            flex: 1
-        }}>
+        <View style={styles.container}>
 
-            {/* TOP BAR */}
+            <ScrollView
+                contentContainerStyle={[
+                    styles.scroll_content,
+                    isTablet && styles.scroll_content_tablet
+                ]}
+                showsVerticalScrollIndicator={false}
+            >
 
-            <View style={[
-                isTablet
-                    ? styles.top_bar_tablet
-                    : styles.top_bar
-            ]}>
+                {/* GREETING */}
 
-                <Text style={[
-                    isTablet
-                        ? styles.top_title_tablet
-                        : styles.top_title
-                ]}>
-                    Assalamu Alaikum
-                </Text>
+                <View style={styles.greeting_container}>
 
-                <Text style={[
-                    isTablet
-                        ? styles.top_sub_tablet
-                        : styles.top_sub
-                ]}>
-                    How can I help you today?
-                </Text>
-
-            </View>
-
-            {/* LANGUAGE SELECTOR */}
-
-            <View style={{
-                flexDirection: "row",
-                justifyContent: "center",
-                alignItems: "center",
-                gap: 12,
-                marginVertical: 15
-            }}>
-
-                {/* TAMIL */}
-
-                <Pressable
-                    onPress={() => setLanguage("ta-IN")}
-                    disabled={isListening || isStarting || isLoading}
-                    style={{
-                        backgroundColor: language === "ta-IN"
-                            ? "#5555cc"
-                            : "#25255c",
-                        padding: 12,
-                        borderRadius: 10
-                    }}
-                >
-
-                    <Text style={{ color: "white" }}>
-                        தமிழ்
+                    <Text style={styles.greeting_title}>
+                        Assalamu Alaikum!
                     </Text>
 
-                </Pressable>
-
-                {/* ENGLISH */}
-
-                <Pressable
-                    onPress={() => setLanguage("en-IN")}
-                    disabled={isListening || isStarting || isLoading}
-                    style={{
-                        backgroundColor: language === "en-IN"
-                            ? "#5555cc"
-                            : "#25255c",
-                        padding: 12,
-                        borderRadius: 10
-                    }}
-                >
-
-                    <Text style={{ color: "white" }}>
-                        English
+                    <Text style={styles.greeting_subtitle}>
+                        How can I help you today?
                     </Text>
 
-                </Pressable>
-
-            </View>
-
-            {/* MICROPHONE */}
-
-            <View style={{
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center"
-            }}>
-
-                <View style={[
-                    isTablet
-                        ? styles.mic_outer_tablet
-                        : styles.mic_outer
-                ]}>
-
-                    <Pressable
-                        onPress={handleMicPress}
-                        disabled={isStarting || isLoading}
-                    >
-
-                        <Ionicons
-                            name="mic"
-                            color={isListening ? "#ff4444" : "white"}
-                            size={30}
-                            style={[
-                                isTablet
-                                    ? styles.mic_tablet
-                                    : styles.mic
-                            ]}
-                        />
-
-                    </Pressable>
+                    <View style={styles.greeting_line} />
 
                 </View>
 
-                <Text style={[
-                    isTablet
-                        ? styles.mic_text_tablet
-                        : styles.mic_text
+                {/* MICROPHONE */}
+
+                <View style={[
+                    styles.mic_section,
+                    isTablet && styles.mic_section_tablet
                 ]}>
 
-                    {isStarting
-                        ? "Starting..."
-                        : isListening
-                        ? "Listening..."
-                        : isLoading
-                        ? "Hadis is thinking..."
-                        : "Tap to Speak"}
+                    <View style={styles.mic_animation_row}>
 
-                </Text>
+                        {/* LEFT SOUND WAVES */}
 
-                <Text style={[
-                    isTablet
-                        ? styles.mic_sub_tablet
-                        : styles.mic_sub
-                ]}>
-                    Or say Hey Hadis
-                </Text>
-
-            </View>
-
-            {/* USER SPEECH */}
-
-            <View>
-
-                <ScrollView
-                    style={[
-                        isTablet
-                            ? styles.user_area_tablet
-                            : styles.user_area
-                    ]}
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={{
-                        padding: 10,
-                        paddingBottom: 20
-                    }}
-                >
-
-                    <View style={[
-                        isTablet
-                            ? styles.user_head_tablet
-                            : styles.user_head
-                    ]}>
-
-                        <Ionicons
-                            name="mic"
+                        <Animated.View
                             style={[
-                                isTablet
-                                    ? styles.user_head_icon_tablet
-                                    : styles.user_head_icon
+                                styles.wave_group,
+                                leftWaveStyle
                             ]}
-                        />
+                        >
 
-                        <Text style={[
-                            isTablet
-                                ? styles.user_head_text_tablet
-                                : styles.user_head_text
-                        ]}>
-                            You Said
-                        </Text>
+                            <View style={[styles.wave_line, styles.wave_small]} />
+                            <View style={[styles.wave_line, styles.wave_medium]} />
+                            <View style={[styles.wave_line, styles.wave_large]} />
+                            <View style={[styles.wave_line, styles.wave_medium]} />
+                            <View style={[styles.wave_line, styles.wave_small]} />
+
+                        </Animated.View>
+
+                        {/* CENTRE MIC */}
+
+                        <Pressable
+                            onPress={handleMicPress}
+                            disabled={isStarting || isLoading}
+                            style={styles.mic_pressable}
+                        >
+
+                            <Animated.View
+                                style={[
+                                    styles.mic_glow,
+                                    glowStyle
+                                ]}
+                            />
+
+                            <Animated.View
+                                style={[
+                                    styles.mic_outer,
+                                    isTablet && styles.mic_outer_tablet,
+                                    micAnimatedStyle
+                                ]}
+                            >
+
+                                <View style={[
+                                    styles.mic_inner,
+                                    isListening && styles.mic_inner_listening
+                                ]}>
+
+                                    <Ionicons
+                                        name="mic"
+                                        size={isTablet ? 115 : 88}
+                                        color="#E8FFF6"
+                                    />
+
+                                    <View style={[
+                                        styles.mic_tip,
+                                        isListening && styles.mic_tip_listening
+                                    ]} />
+
+                                </View>
+
+                            </Animated.View>
+
+                        </Pressable>
+
+                        {/* RIGHT SOUND WAVES */}
+
+                        <Animated.View
+                            style={[
+                                styles.wave_group,
+                                rightWaveStyle
+                            ]}
+                        >
+
+                            <View style={[styles.wave_line, styles.wave_small]} />
+                            <View style={[styles.wave_line, styles.wave_medium]} />
+                            <View style={[styles.wave_line, styles.wave_large]} />
+                            <View style={[styles.wave_line, styles.wave_medium]} />
+                            <View style={[styles.wave_line, styles.wave_small]} />
+
+                        </Animated.View>
 
                     </View>
 
                     <Text style={[
-                        isTablet
-                            ? styles.user_head_sub_text_tablet
-                            : styles.user_head_sub_text
+                        styles.status_text,
+                        { color: statusColor }
                     ]}>
-                        {transcript || "Your voice will appear here..."}
+                        {statusText}
                     </Text>
 
-                </ScrollView>
+                    <Text style={styles.mic_sub_text}>
+                        {isListening
+                            ? "Tap the microphone to stop"
+                            : "Your personal family assistant"}
+                    </Text>
 
-                {/* HADIS RESPONSE */}
+                    {/* LANGUAGE */}
 
-                <ScrollView
-                    style={[
-                        isTablet
-                            ? styles.hadis_area_tablet
-                            : styles.hadis_area
-                    ]}
-                    showsVerticalScrollIndicator={false}
-                    contentContainerStyle={{
-                        padding: 10,
-                        paddingBottom: 20
-                    }}
-                >
+                    <View style={styles.language_container}>
 
-                    <View style={[
-                        isTablet
-                            ? styles.hadis_head_tablet
-                            : styles.hadis_head
-                    ]}>
-
-                        <Ionicons
-                            name="chatbubble-ellipses"
+                        <Pressable
+                            onPress={() => setLanguage("ta-IN")}
+                            disabled={isListening || isStarting || isLoading}
                             style={[
-                                isTablet
-                                    ? styles.hadis_head_icon_tablet
-                                    : styles.hadis_head_icon
+                                styles.language_button,
+                                language === "ta-IN" && styles.language_active
                             ]}
-                        />
+                        >
 
-                        <Text style={[
-                            isTablet
-                                ? styles.hadis_head_text_tablet
-                                : styles.hadis_head_text
-                        ]}>
-                            Hadis Says
+                            <Text style={[
+                                styles.language_text,
+                                language === "ta-IN" && styles.language_text_active
+                            ]}>
+                                தமிழ்
+                            </Text>
+
+                        </Pressable>
+
+                        <Pressable
+                            onPress={() => setLanguage("en-IN")}
+                            disabled={isListening || isStarting || isLoading}
+                            style={[
+                                styles.language_button,
+                                language === "en-IN" && styles.language_active
+                            ]}
+                        >
+
+                            <Text style={[
+                                styles.language_text,
+                                language === "en-IN" && styles.language_text_active
+                            ]}>
+                                English
+                            </Text>
+
+                        </Pressable>
+
+                    </View>
+
+                </View>
+
+                {/* CONVERSATION CARDS */}
+
+                <View style={[
+                    styles.response_container,
+                    isTablet && styles.response_container_tablet
+                ]}>
+
+                    {/* USER CARD */}
+
+                    <View style={styles.message_card}>
+
+                        <View style={styles.message_heading}>
+
+                            <View style={styles.user_icon_box}>
+                                <Ionicons
+                                    name="person-outline"
+                                    size={19}
+                                    color="#35D6A0"
+                                />
+                            </View>
+
+                            <Text style={styles.message_title}>
+                                You Said
+                            </Text>
+
+                            <View style={styles.live_dot} />
+
+                        </View>
+
+                        <Text style={styles.message_text}>
+                            {transcript || "Your voice will appear here..."}
                         </Text>
 
                     </View>
 
-                    <Text style={[
-                        isTablet
-                            ? styles.hadis_head_sub_text_tablet
-                            : styles.hadis_head_sub_text
-                    ]}>
+                    {/* HADIS CARD */}
 
-                        {isLoading
-                            ? "Hadis is thinking..."
-                            : response || "Hadis's response will appear here..."}
+                    <View style={styles.message_card}>
 
-                    </Text>
+                        <View style={styles.message_heading}>
 
-                </ScrollView>
+                            <View style={styles.hadis_icon_box}>
+                                <Ionicons
+                                    name="sparkles"
+                                    size={19}
+                                    color="#55B8E8"
+                                />
+                            </View>
 
-            </View>
+                            <Text style={styles.message_title}>
+                                Hadis Says
+                            </Text>
+
+                            {isLoading && (
+                                <ActivityIndicator
+                                    size="small"
+                                    color="#32D6A0"
+                                />
+                            )}
+
+                        </View>
+
+                        <Text style={styles.message_text}>
+                            {isLoading
+                                ? "Hadis is thinking..."
+                                : response || "Hadis's response will appear here..."}
+                        </Text>
+
+                    </View>
+
+                </View>
+
+                <Text style={styles.footer_text}>
+                    MADE WITH CARE • HADIS AI
+                </Text>
+
+            </ScrollView>
 
         </View>
 

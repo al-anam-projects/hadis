@@ -3,72 +3,105 @@ import { StyleSheet } from "react-native";
 
 const styles = StyleSheet.create({
 
-    // ---------------- PHONE ----------------
+    // MAIN FOOTER
 
-    footer_cont: {
+    footer: {
+        width: "100%",
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-around",
-        backgroundColor: "#160433",
-        paddingVertical: 12,
+
+        backgroundColor: "#080D0A",
+
         paddingHorizontal: 5,
+        paddingTop: 9,
+        paddingBottom: 10,
+
+        borderTopWidth: 1,
+        borderTopColor: "#1B4A30",
+
+        elevation: 12,
     },
 
-    icon_cont: {
-        flexDirection: "column",
+    footerTablet: {
+        paddingHorizontal: 25,
+        paddingTop: 13,
+        paddingBottom: 14,
+    },
+
+
+    // MENU ITEM
+
+    menuItem: {
+        flex: 1,
         alignItems: "center",
         justifyContent: "center",
-        flex: 1,
         gap: 4,
+        position: "relative",
     },
 
-    icon: {
-        fontSize: 22,
-        color: "#c4bdbd",
-    },
-
-    text: {
-        fontSize: 10,
-        color: "#c4bdbd",
-    },
-
-    active_icon: {
-        color: "#4f6be7",
-    },
-
-    active_text: {
-        color: "#4f6be7",
-        fontWeight: "700",
-    },
-
-
-    // ---------------- TABLET ----------------
-
-    footer_cont_tablet: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-around",
-        backgroundColor: "#160433",
-        paddingVertical: 18,
-        paddingHorizontal: 20,
-    },
-
-    icon_cont_tablet: {
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        flex: 1,
+    menuItemTablet: {
         gap: 6,
     },
 
-    icon_tablet: {
-        fontSize: 28,
-        color: "#c4bdbd",
+
+    // ICON BACKGROUND
+
+    iconBox: {
+        width: 43,
+        height: 32,
+
+        alignItems: "center",
+        justifyContent: "center",
+
+        borderRadius: 12,
+
+        backgroundColor: "transparent",
     },
 
-    text_tablet: {
-        fontSize: 14,
-        color: "#c4bdbd",
+    iconBoxTablet: {
+        width: 58,
+        height: 42,
+        borderRadius: 14,
+    },
+
+    activeIconBox: {
+        backgroundColor: "#153322",
+        borderWidth: 1,
+        borderColor: "#286B43",
+    },
+
+
+    // TEXT
+
+    menuText: {
+        fontSize: 10,
+        fontWeight: "500",
+        color: "#829188",
+        letterSpacing: 0.2,
+    },
+
+    menuTextTablet: {
+        fontSize: 13,
+    },
+
+    activeText: {
+        color: "#43E68B",
+        fontWeight: "800",
+    },
+
+
+    // ACTIVE INDICATOR
+
+    activeIndicator: {
+        position: "absolute",
+        bottom: -10,
+
+        width: 17,
+        height: 3,
+
+        borderRadius: 5,
+        backgroundColor: "#43E68B",
     },
 
 });
