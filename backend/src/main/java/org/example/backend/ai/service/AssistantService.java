@@ -13,8 +13,12 @@ import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.Period;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -27,6 +31,32 @@ public class AssistantService {
     private final IntentService intentService;
     private final FamilyLookupService familyLookupService;
 
+    // ==========================================
+    // INDIA TIMEZONE
+    // ==========================================
+
+    private static final ZoneId INDIA_ZONE =
+            ZoneId.of("Asia/Kolkata");
+
+    private static final DateTimeFormatter ENGLISH_DATE_FORMAT =
+            DateTimeFormatter.ofPattern(
+                    "EEEE, dd MMMM yyyy",
+                    Locale.ENGLISH
+            );
+
+    private static final DateTimeFormatter TAMIL_DATE_FORMAT =
+            DateTimeFormatter.ofPattern(
+                    "EEEE, dd MMMM yyyy",
+                    Locale.forLanguageTag("ta-IN")
+            );
+
+    private static final DateTimeFormatter TIME_FORMAT =
+            DateTimeFormatter.ofPattern("hh:mm a");
+
+    // ==========================================
+    // TANGLISH WORDS
+    // ==========================================
+
     private static final Set<String> TANGLISH_WORDS = Set.of(
             "en", "ennoda", "ennudaiya", "enakku",
             "enna", "peru", "peyar", "yaar",
@@ -34,7 +64,7 @@ public class AssistantService {
             "anna", "thangachi", "mama", "mami",
             "eppo", "epdi", "enga", "engae",
             "irukku", "irukanga", "irukkinga",
-            "sollu", "sollunga", "sollunga",
+            "sollu", "sollunga",
             "venum", "vendum", "pannu", "pannunga",
             "kudu", "kudunga", "theriyuma",
             "theriyala", "illa", "illai",
@@ -42,9 +72,13 @@ public class AssistantService {
             "unga", "un", "avanga", "avan",
             "aval", "kitta", "oda", "ku",
             "birthday", "pirandhanaal",
-            "call", "pannu", "pesu", "pesunga",
+            "call", "pesu", "pesunga",
             "vaanga", "po", "va", "saptiya",
-            "saaptiya", "nalla", "seri"
+            "saaptiya", "nalla", "seri",
+            "indru", "netru", "naalai",
+            "innaiku", "inniku", "naalaiku",
+            "nethu", "ippo", "mani",
+            "thethi", "kilamai"
     );
 
     public AssistantService(
@@ -72,15 +106,14 @@ public class AssistantService {
         String memberName = null;
         String phoneNumber = null;
         String response;
+        String intent = "CHAT";
 
         if (message == null || message.isBlank()) {
-
-            response = "Please say something.";
 
             return saveAndReturn(
                     userId,
                     "",
-                    response,
+                    "Please say something.",
                     "CHAT",
                     null,
                     null
@@ -90,7 +123,25 @@ public class AssistantService {
         boolean isTamil = isTamilInput(message);
 
         // ==========================================
-        // STEP 1: HANDLE CURRENT USER NAME
+        // STEP 1: DATE AND TIME QUESTIONS
+        // ==========================================
+
+        if (isDateTimeQuestion(message)) {
+
+            response = getDateTimeResponse(message, isTamil);
+
+            return saveAndReturn(
+                    userId,
+                    message,
+                    response,
+                    "DATE_TIME",
+                    null,
+                    null
+            );
+        }
+
+        // ==========================================
+        // STEP 2: CURRENT USER NAME
         // ==========================================
 
         if (isAskingOwnName(message)) {
@@ -120,22 +171,27 @@ public class AssistantService {
         }
 
         // ==========================================
-        // STEP 2: DETECT INTENT
+        // STEP 3: DETECT INTENT
         // ==========================================
 
         AssistantIntent assistantIntent =
                 intentService.detectIntent(message);
 
-        String intent = assistantIntent.getIntent();
+        if (assistantIntent != null
+                && assistantIntent.getIntent() != null
+                && !assistantIntent.getIntent().isBlank()) {
 
-        if (intent == null || intent.isBlank()) {
+            intent = assistantIntent.getIntent()
+                    .trim()
+                    .toUpperCase();
+        }
+
+        if (assistantIntent == null) {
             intent = "CHAT";
         }
 
-        intent = intent.trim().toUpperCase();
-
         // ==========================================
-        // STEP 3: HANDLE CALL
+        // STEP 4: HANDLE CALL
         // ==========================================
 
         if ("CALL".equals(intent)) {
@@ -211,7 +267,7 @@ public class AssistantService {
         }
 
         // ==========================================
-        // STEP 4: HANDLE FAMILY QUERY
+        // STEP 5: HANDLE FAMILY QUERY
         // ==========================================
 
         else if ("FAMILY_QUERY".equals(intent)) {
@@ -223,8 +279,6 @@ public class AssistantService {
                     assistantIntent.getRelationship();
 
             List<FamilyMember> members;
-
-            // SEARCH BY NAME OR ALIAS
 
             if (detectedName != null && !detectedName.isBlank()) {
 
@@ -270,8 +324,6 @@ public class AssistantService {
                 }
             }
 
-            // SEARCH BY RELATIONSHIP
-
             else if (relationship != null && !relationship.isBlank()) {
 
                 members = familyLookupService.findByRelationship(
@@ -296,8 +348,6 @@ public class AssistantService {
                 }
             }
 
-            // GENERAL FAMILY QUERY
-
             else {
 
                 members = familyLookupService.getCompleteFamilyDetails(
@@ -321,29 +371,21 @@ public class AssistantService {
                 }
             }
 
-            // BUILD FAMILY DATABASE CONTEXT
-
             String familyContext = buildFamilyContext(
                     userId,
                     members
             );
-
-            // GET CONVERSATION HISTORY
 
             List<ChatMessage> history =
                     conversationService.getRecentMessages(userId);
 
             StringBuilder conversation = buildConversation(history);
 
-            // ASK GEMINI
-
             response = chatClient.prompt()
 
                     .system("""
                     You are Hadis, a caring and intelligent
                     personal family assistant.
-
-                    YOUR TASK:
 
                     Answer questions about family members
                     using the supplied family database.
@@ -352,35 +394,23 @@ public class AssistantService {
 
                     1. The authenticated user is the person
                        currently speaking to you.
-
-                    2. The authenticated user's name is supplied
-                       separately from family contacts.
-
-                    3. Never confuse the authenticated user
+                    2. Never confuse the authenticated user
                        with a saved family contact.
-
-                    4. Never guess the user's identity.
+                    3. Never guess the user's identity.
 
                     DATABASE RULES:
 
                     1. Database information is the source of truth.
-
                     2. Never invent names, relationships,
                        dates, ages or phone numbers.
-
                     3. If information is missing, say it is not saved.
-
                     4. Never assume two people are married
                        unless the database supports it.
-
                     5. Use only family records supplied
                        for this authenticated user.
-
                     6. Do not expose internal database IDs.
-
                     7. If asked for complete details,
                        provide all available information.
-
                     8. If asked about one person,
                        provide their available details.
 
@@ -388,65 +418,45 @@ public class AssistantService {
 
                     1. Use the calculated age supplied in the database.
                     2. Use the supplied anniversary duration.
-                    3. Use today's date for date-related questions.
+                    3. The current India date is supplied below.
                     4. Never invent missing dates.
 
                     LANGUAGE RULES:
 
                     1. Understand Tamil, Tanglish and English.
-
-                    2. If the user speaks Tamil using Tamil script,
-                       reply in natural Tamil script.
-
-                    3. If the user speaks Tanglish using English letters,
-                       understand the meaning as Tamil and reply
-                       in proper Tamil script.
-
-                    4. If the user speaks English,
-                       reply in natural English.
-
+                    2. Tamil input must receive Tamil-script output.
+                    3. Tanglish input must receive Tamil-script output.
+                    4. English input must receive English output.
                     5. Never reply in Tanglish.
-
-                    6. Never translate a person's name into English
-                       or split the name into separate letters.
-
-                    7. Preserve family member names exactly
-                       as provided in the database.
-
-                    8. Do not randomly mix Tamil and English.
+                    6. Preserve names exactly as supplied.
+                    7. Do not randomly mix Tamil and English.
 
                     RESPONSE FORMAT:
 
                     1. Use plain text only.
                     2. Do not use Markdown formatting.
-                    3. Do not use **, __, ##, backticks or
-                       decorative symbols.
-                    4. Never spell ordinary words letter by letter.
-                    5. Write names as complete words.
-                    6. Avoid unnecessary emojis and symbols.
-                    7. Keep ordinary responses short and natural
+                    3. Never spell ordinary words letter by letter.
+                    4. Write names as complete words.
+                    5. Avoid unnecessary emojis and symbols.
+                    6. Keep ordinary responses short and natural
                        for voice output.
-                    8. Give detailed answers when explicitly requested.
+                    7. Give detailed answers when explicitly requested.
 
                     PERSONALITY:
 
-                    Be polite, warm, respectful, patient
-                    and helpful.
+                    Be polite, warm, respectful, patient and helpful.
 
                     Never claim an action was completed
                     unless the application actually completed it.
 
-                    Today's date is:
+                    Current date and time in India:
                     %s
-                    """.formatted(LocalDate.now()))
+                    """.formatted(getCurrentDateTimeContext()))
 
                     .user("""
                     AUTHENTICATED USER:
 
                     Name: %s
-
-                    This is the person currently speaking.
-                    Do not confuse this identity with family contacts.
 
                     USER LANGUAGE:
 
@@ -476,7 +486,7 @@ public class AssistantService {
         }
 
         // ==========================================
-        // STEP 5: NORMAL CHAT
+        // STEP 6: NORMAL CHAT
         // ==========================================
 
         else {
@@ -494,14 +504,11 @@ public class AssistantService {
 
                     IDENTITY RULES:
 
-                    1. The currently authenticated user's name
+                    1. The authenticated user's name
                        is provided in the user context.
-
                     2. This is the person currently speaking.
-
                     3. Never confuse the authenticated user
                        with saved family contacts.
-
                     4. Never guess the user's identity.
 
                     PERSONALITY:
@@ -513,25 +520,13 @@ public class AssistantService {
 
                     1. Understand natural spoken Tamil,
                        Tanglish and English.
-
-                    2. If the user speaks Tamil using Tamil script,
-                       reply in natural Tamil script.
-
-                    3. If the user speaks Tanglish using English letters,
-                       understand the meaning as Tamil and reply
-                       in proper Tamil script.
-
-                    4. If the user speaks English,
-                       reply in natural English.
-
+                    2. Tamil input must receive Tamil-script output.
+                    3. Tanglish input must receive Tamil-script output.
+                    4. English input must receive English output.
                     5. Never reply in Tanglish.
-
                     6. Never randomly mix Tamil and English.
-
                     7. Preserve personal names as complete words.
-
                     8. Do not spell ordinary words letter by letter.
-
                     9. Do not translate names unnecessarily.
 
                     CONVERSATION RULES:
@@ -544,6 +539,15 @@ public class AssistantService {
                     6. Never claim an action was completed
                        unless the application actually completed it.
                     7. If you do not understand, politely ask again.
+
+                    DATE AND TIME RULES:
+
+                    1. The current India date and time are supplied
+                       in the user context.
+                    2. Never guess the current date or time.
+                    3. Never invent a weekday.
+                    4. For exact date and time questions,
+                       use the supplied date and time.
 
                     RESPONSE FORMAT:
 
@@ -564,10 +568,11 @@ public class AssistantService {
 
                     Name: %s
 
-                    This is the person currently speaking.
-                    Do not confuse this identity with family contacts.
-
                     USER LANGUAGE:
+
+                    %s
+
+                    CURRENT INDIA DATE AND TIME:
 
                     %s
 
@@ -581,6 +586,7 @@ public class AssistantService {
                     """.formatted(
                             safeName(authenticatedUserName),
                             languageDescription(isTamil),
+                            getCurrentDateTimeContext(),
                             conversation,
                             message
                     ))
@@ -590,13 +596,13 @@ public class AssistantService {
         }
 
         // ==========================================
-        // STEP 6: CLEAN GEMINI RESPONSE
+        // STEP 7: CLEAN GEMINI RESPONSE
         // ==========================================
 
         response = cleanResponse(response);
 
         // ==========================================
-        // STEP 7: SAVE AND RETURN
+        // STEP 8: SAVE AND RETURN
         // ==========================================
 
         return saveAndReturn(
@@ -610,6 +616,170 @@ public class AssistantService {
     }
 
     // ==========================================
+    // GET CURRENT INDIA DATE AND TIME
+    // ==========================================
+
+    private LocalDateTime getIndiaDateTime() {
+
+        return LocalDateTime.now(INDIA_ZONE);
+    }
+
+    private LocalDate getIndiaDate() {
+
+        return LocalDate.now(INDIA_ZONE);
+    }
+
+    private String getCurrentDateTimeContext() {
+
+        LocalDateTime now = getIndiaDateTime();
+
+        return now.format(
+                DateTimeFormatter.ofPattern(
+                        "EEEE, dd MMMM yyyy, hh:mm a",
+                        Locale.ENGLISH
+                )
+        ) + " (Asia/Kolkata)";
+    }
+
+    // ==========================================
+    // DETECT DATE AND TIME QUESTIONS
+    // ==========================================
+
+    private boolean isDateTimeQuestion(String message) {
+
+        String text = normalize(message);
+
+        return text.contains("today")
+                || text.contains("tomorrow")
+                || text.contains("yesterday")
+                || text.contains("current time")
+                || text.contains("what time")
+                || text.contains("time now")
+                || text.contains("date today")
+                || text.contains("today date")
+                || text.contains("what is the date")
+                || text.contains("what's the date")
+                || text.contains("which day")
+                || text.contains("what day")
+                || text.contains("innaiku")
+                || text.contains("inniku")
+                || text.contains("naalaiku")
+                || text.contains("nethu")
+                || text.contains("ippo mani")
+                || text.contains("mani enna")
+                || text.contains("indru")
+                || text.contains("naalai")
+                || text.contains("netru")
+                || text.contains("இன்று")
+                || text.contains("நாளை")
+                || text.contains("நேற்று")
+                || text.contains("தேதி")
+                || text.contains("கிழமை")
+                || text.contains("நேரம்");
+    }
+
+    // ==========================================
+    // BUILD DATE AND TIME RESPONSE
+    // ==========================================
+
+    private String getDateTimeResponse(
+            String message,
+            boolean isTamil
+    ) {
+
+        String text = normalize(message);
+
+        LocalDate today = getIndiaDate();
+        LocalDateTime now = getIndiaDateTime();
+
+        boolean asksTime =
+                text.contains("time")
+                        || text.contains("mani")
+                        || text.contains("நேரம்");
+
+        boolean asksTomorrow =
+                text.contains("tomorrow")
+                        || text.contains("naalaiku")
+                        || text.contains("naalai")
+                        || text.contains("நாளை");
+
+        boolean asksYesterday =
+                text.contains("yesterday")
+                        || text.contains("nethu")
+                        || text.contains("netru")
+                        || text.contains("நேற்று");
+
+        if (asksTime) {
+
+            String currentTime = now.format(TIME_FORMAT);
+
+            return isTamil
+                    ? "இப்போது நேரம் " + currentTime + "."
+                    : "The current time is " + currentTime + ".";
+        }
+
+        LocalDate requestedDate;
+
+        if (asksTomorrow) {
+            requestedDate = today.plusDays(1);
+        } else if (asksYesterday) {
+            requestedDate = today.minusDays(1);
+        } else {
+            requestedDate = today;
+        }
+
+        Locale locale = isTamil
+                ? Locale.forLanguageTag("ta-IN")
+                : Locale.ENGLISH;
+
+        DateTimeFormatter formatter = isTamil
+                ? TAMIL_DATE_FORMAT
+                : ENGLISH_DATE_FORMAT;
+
+        String formattedDate = requestedDate.format(formatter);
+
+        if (isTamil) {
+
+            if (asksTomorrow) {
+                return "நாளை " + formattedDate + ".";
+            }
+
+            if (asksYesterday) {
+                return "நேற்று " + formattedDate + ".";
+            }
+
+            return "இன்று " + formattedDate + ".";
+        }
+
+        if (asksTomorrow) {
+            return "Tomorrow is " + formattedDate + ".";
+        }
+
+        if (asksYesterday) {
+            return "Yesterday was " + formattedDate + ".";
+        }
+
+        return "Today is " + formattedDate + ".";
+    }
+
+    // ==========================================
+    // NORMALIZE TEXT
+    // ==========================================
+
+    private String normalize(String message) {
+
+        if (message == null) {
+            return "";
+        }
+
+        return message
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[?!.,]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    // ==========================================
     // DETECT TAMIL OR TANGLISH INPUT
     // ==========================================
 
@@ -619,20 +789,20 @@ public class AssistantService {
             return false;
         }
 
-        // Tamil Unicode detection
-
         if (Pattern.compile("[\\u0B80-\\u0BFF]")
                 .matcher(message)
                 .find()) {
             return true;
         }
 
-        // Tanglish detection
-
         String normalized = message
-                .toLowerCase()
+                .toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9\\s]", " ")
                 .trim();
+
+        if (normalized.isBlank()) {
+            return false;
+        }
 
         String[] words = normalized.split("\\s+");
 
@@ -645,7 +815,12 @@ public class AssistantService {
             }
         }
 
-        return tamilWordCount >= 1;
+        // One-word Tamil input is also accepted.
+        if (words.length == 1 && tamilWordCount == 1) {
+            return true;
+        }
+
+        return tamilWordCount >= 2;
     }
 
     // ==========================================
@@ -665,11 +840,7 @@ public class AssistantService {
 
     private boolean isAskingOwnName(String message) {
 
-        String text = message
-                .toLowerCase()
-                .trim()
-                .replaceAll("[?!.]", "")
-                .replaceAll("\\s+", " ");
+        String text = normalize(message);
 
         return text.equals("what is my name")
                 || text.equals("what's my name")
@@ -696,6 +867,10 @@ public class AssistantService {
 
         StringBuilder conversation = new StringBuilder();
 
+        if (history == null) {
+            return conversation;
+        }
+
         for (ChatMessage chatMessage : history) {
 
             conversation.append(chatMessage.getRole())
@@ -719,26 +894,24 @@ public class AssistantService {
 
         String cleaned = response.trim();
 
-        // Remove bold and italic markers
-
         cleaned = cleaned.replaceAll("\\*{1,3}", "");
         cleaned = cleaned.replaceAll("_{1,3}", "");
-
-        // Remove inline code markers
-
         cleaned = cleaned.replace("`", "");
 
-        // Remove Markdown heading markers at line beginnings
+        cleaned = cleaned.replaceAll(
+                "(?m)^\\s*#{1,6}\\s*",
+                ""
+        );
 
-        cleaned = cleaned.replaceAll("(?m)^\\s*#{1,6}\\s*", "");
+        cleaned = cleaned.replaceAll(
+                "(?m)^\\s*>\\s*",
+                ""
+        );
 
-        // Remove unnecessary Markdown quote markers
-
-        cleaned = cleaned.replaceAll("(?m)^\\s*>\\s*", "");
-
-        // Remove excessive blank lines
-
-        cleaned = cleaned.replaceAll("\\n{3,}", "\n\n");
+        cleaned = cleaned.replaceAll(
+                "\\n{3,}",
+                "\n\n"
+        );
 
         return cleaned.trim();
     }
@@ -755,7 +928,7 @@ public class AssistantService {
     }
 
     // ==========================================
-    // BUILD COMPLETE FAMILY DATABASE CONTEXT
+    // BUILD FAMILY DATABASE CONTEXT
     // ==========================================
 
     private String buildFamilyContext(
@@ -765,7 +938,8 @@ public class AssistantService {
 
         StringBuilder context = new StringBuilder();
 
-        LocalDate today = LocalDate.now();
+        // Always use India date for age calculations.
+        LocalDate today = getIndiaDate();
 
         context.append("Total matching family members: ")
                 .append(members.size())
